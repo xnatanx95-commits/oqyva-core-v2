@@ -385,6 +385,17 @@ border-color:#a855f7;
 }
 .modal .secondary{background:#ffffff0c;border:1px solid var(--border)}
 
+/* PREMIUM */
+.premium-modal{max-height:min(82dvh,720px);overflow-y:auto}
+.premium-kicker{display:inline-flex;align-items:center;gap:7px;color:#d9b4ff;font-size:11px;letter-spacing:1.5px;margin-bottom:12px}
+.premium-glow{width:34px;height:34px;display:inline-grid;place-items:center;border-radius:11px;background:linear-gradient(135deg,#c084fc,#6425ad);box-shadow:0 0 22px #a855f755;font-size:18px}
+.premium-lead{font-size:14px!important;color:#e8dcf5!important;margin:0 0 16px!important}
+.premium-list{list-style:none;padding:0;margin:15px 0 18px;display:grid;gap:11px}
+.premium-list li{display:flex;align-items:flex-start;gap:10px;color:#e8e0f1;font-size:13px;line-height:1.5}
+.premium-check{color:#c084fc;font-weight:bold}
+.premium-note{padding:11px 12px;border:1px solid #5d3c79;border-radius:12px;background:#a855f710;color:#bcb0ca;font-size:11px;line-height:1.6}
+.premium-modal .premium-close{background:#ffffff0c;border:1px solid var(--border);color:#e9ddf5}
+
 
 /* VOICE CHAT */
 .voice-screen{display:none;position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 42%,#241238 0%,#0b0912 48%,#050409 100%);color:#f7f4ff;flex-direction:column;align-items:center;justify-content:space-between;padding:22px 20px 30px}
@@ -506,7 +517,7 @@ border-color:#a855f7;
 </aside>
 
 <div class="modal-bg" id="modalBg">
-  <div class="modal">
+  <div class="modal" id="modalCard">
     <h2 id="modalTitle">הגדרות</h2>
     <p id="modalText">ההגדרות והאפשרויות הנוספות של OQYVA יתווספו בהמשך.</p>
     <button id="languageHe" class="secondary" style="display:none">עברית</button><button id="languageEn" class="secondary" style="display:none">English</button><button id="modalClose" data-i18n="close">סגירה</button>
@@ -758,25 +769,30 @@ function showModal(title,message){
 
 $("modalClose").onclick=()=>{
   $("modalBg").classList.remove("show");
+  $("modalCard").classList.remove("premium-modal");
+  $("modalClose").classList.remove("premium-close");
+  $("modalClose").textContent=tr("close");
 };
 
 $("settingsBtn").onclick=()=>{
   closeSidebar();
-  showModal(
-    tr("settingsTitle"),
-    tr("settingsText")
-  );
+  $("modalCard").classList.remove("premium-modal");
+  showModal(tr("settingsTitle"),tr("settingsText"));
 };
 
 $("premiumBtn").onclick=()=>{
   closeSidebar();
-  showModal(
-    "OQYVA PREMIUM ✦",
-    tr("premiumText")
-  );
+  $("modalCard").classList.add("premium-modal");
+  $("modalTitle").innerHTML='<span class="premium-kicker"><span class="premium-glow">✦</span> OQYVA PREMIUM</span><br>יותר יכולות. יותר חופש.';
+  $("modalText").innerHTML='<p class="premium-lead">הכירו את מסלול הפרימיום של OQYVA — חוויה מתקדמת למי שרוצה להפיק יותר מהבינה המלאכותית.</p><ul class="premium-list"><li><span class="premium-check">✦</span><span><b>יותר שימוש</b><br>מכסת הודעות מורחבת.</span></li><li><span class="premium-check">✦</span><span><b>יכולות מתקדמות</b><br>כלים ליצירה, עבודה עם קבצים וחיפוש.</span></li><li><span class="premium-check">✦</span><span><b>חוויה משודרגת</b><br>גישה למודלים ולתכונות מתקדמות כשיהיו זמינים.</span></li></ul><div class="premium-note">המסלול מוצג כעת בתצוגה מקדימה בלבד. הרשמה, תשלום והפעלת הטבות עדיין אינם זמינים, והמחיר ייקבע בהמשך.</div>';
+  $("languageHe").style.display="none";
+  $("languageEn").style.display="none";
+  $("modalClose").textContent=currentLanguage==="en"?"Got it":"הבנתי";
+  $("modalClose").classList.add("premium-close");
+  $("modalBg").classList.add("show");
 };
 
-$("languageBtn").onclick=()=>{showModal(tr("languageTitle"),tr("languageText"));$("languageHe").style.display="block";$("languageEn").style.display="block";document.querySelectorAll(".extra-language").forEach(b=>b.remove());Object.entries(languageNames).filter(([code])=>!["he","en"].includes(code)).forEach(([code,name])=>{const b=document.createElement("button");b.type="button";b.className="secondary extra-language";b.textContent=name;b.onclick=()=>chooseLanguage(code);$("languageEn").after(b);});};
+$("languageBtn").onclick=()=>{$("modalCard").classList.remove("premium-modal");showModal(tr("languageTitle"),tr("languageText"));$("languageHe").style.display="block";$("languageEn").style.display="block";document.querySelectorAll(".extra-language").forEach(b=>b.remove());Object.entries(languageNames).filter(([code])=>!["he","en"].includes(code)).forEach(([code,name])=>{const b=document.createElement("button");b.type="button";b.className="secondary extra-language";b.textContent=name;b.onclick=()=>chooseLanguage(code);$("languageEn").after(b);});};
 $("languageHe").onclick=()=>chooseLanguage("he");$("languageEn").onclick=()=>chooseLanguage("en");
 
 /* TEXT INPUT */
