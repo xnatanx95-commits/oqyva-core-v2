@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="he" dir="rtl">
 <head>
@@ -192,4 +191,216 @@ button:disabled{opacity:.5;cursor:not-allowed}
   box-shadow:0 0 25px #8b45c51b;
   transition:.2s;
 }
-.composer:focus-within{
+.composer:focus-within{Natachi, [⁨21⁩ בדצמ׳, ⁨2026⁩ ב-⁨12:25⁩]
+border-color:#a855f7;
+  box-shadow:0 0 25px #a855f733;
+}
+.composer button{
+  flex-shrink:0;
+  width:39px;height:39px;
+  border-radius:13px;
+  border:1px solid #ffffff15;
+  background:#ffffff08;
+  color:#d9b8ff;
+  font-size:19px;
+}
+.composer textarea{
+  flex:1;
+  min-width:0;
+  min-height:39px;
+  max-height:120px;
+  resize:none;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:white;
+  padding:10px 4px;
+  font:14px Arial;
+  direction:rtl;
+}
+.composer textarea::placeholder{color:#777087}
+.composer .send{
+  background:linear-gradient(135deg,#bd78fa,#7535bd);
+  color:white;
+  border:0;
+  font-size:18px;
+  box-shadow:0 0 15px #a855f744;
+}
+.composer .send.listening{
+  background:#b83255;
+}
+.disclaimer{
+  text-align:center;
+  color:#716a81;
+  font-size:10px;
+  margin-top:10px;
+}
+
+/* PLUS MENU */
+.plus-wrap{position:relative}
+.plus-menu{
+  display:none;
+  position:absolute;
+  bottom:52px;
+  right:0;
+  width:205px;
+  padding:8px;
+  border:1px solid var(--border);
+  border-radius:15px;
+  background:#171321;
+  box-shadow:0 15px 40px #0009;
+  z-index:10;
+}
+.plus-menu.show{display:block}
+.plus-menu button{
+  width:100%;
+  height:auto;
+  min-height:42px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  text-align:right;
+  border:0;
+  border-radius:9px;
+  padding:10px;
+  font-size:12px;
+}
+.plus-menu button:hover{background:#ffffff0d}
+
+/* SIDEBAR */
+.overlay{
+  display:none;
+  position:fixed;
+  inset:0;
+  background:#0009;
+  z-index:19;
+}
+.overlay.show{display:block}
+.sidebar{
+  position:fixed;
+  z-index:20;
+  top:0;bottom:0;
+  right:0;
+  width:min(310px,85vw);
+  padding:19px;
+  background:#100d18;
+  border-left:1px solid var(--border);
+  transform:translateX(105%);
+  transition:transform .25s ease;
+  display:flex;
+  flex-direction:column;
+}
+.sidebar.open{transform:translateX(0)}
+.side-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:24px;
+}
+.side-title{font-size:17px;font-weight:bold}
+.side-new{
+  width:100%;
+  padding:13px;
+  border-radius:12px;
+  background:#8b45c51c;
+  border:1px solid #7943a5;
+  color:#e6d3ff;
+  text-align:right;
+  margin-bottom:22px;
+}
+.side-label{
+  color:var(--muted);
+  font-size:11px;
+  margin-bottom:10px;
+}
+.history-list{overflow:auto;flex:1}
+.history-item{
+  width:100%;
+  display:block;
+  text-align:right;
+  padding:12px;
+  margin-bottom:7px;
+  color:#e7dff1;
+  background:#ffffff06;
+  border:1px solid transparent;
+  border-radius:10px;
+  font-size:12px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.history-item.active{
+  background:#8b45c522;
+  border-color:#7542a0;
+}
+.side-bottom{
+  border-top:1px solid #ffffff12;
+  padding-top:13px;
+}
+.side-bottom button{
+  width:100%;
+  padding:12px;
+  background:transparent;
+  border:0;
+  color:#d4c7e4;
+  text-align:right;
+  border-radius:10px;
+  font-size:13px;
+}
+.side-bottom button:hover{background:#ffffff0b}
+
+/* MODAL */
+.modal-bg{
+  display:none;
+  position:fixed;
+  inset:0;
+  z-index:40;
+  background:#000b;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+.modal-bg.show{display:flex}
+.modal{
+  width:100%;
+  max-width:390px;
+  background:#171321;
+  border:1px solid #5d3c79;
+  border-radius:20px;
+  padding:22px;
+}
+.modal h2{font-size:19px;margin:0 0 12px}
+.modal p{color:var(--muted);font-size:13px;line-height:1.7}
+.modal button{
+  width:100%;
+  padding:12px;
+  margin-top:9px;
+  border-radius:11px;
+  background:#8b45c5;
+  border:0;
+  color:white;
+}
+.modal .secondary{background:#ffffff0c;border:1px solid var(--border)}
+
+/* RESPONSIVE */
+@media(min-width:700px){
+  .topbar{padding:0 30px}
+  .chat-area{padding-top:35px}
+  .composer-wrap{padding-bottom:23px}
+  .msg{font-size:14px}
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+  <button class="icon-btn" id="menuBtn" aria-label="תפריט">☰</button>
+
+  <div class="brand">
+    <div class="logo">O</div>
+    <div>
+      <div class="brandname">OQYVA <span>AI</span></div>
+      <div class="brand-sub">CREATE BEYOND LIMITS</div>
+    </div>
+  </div>
