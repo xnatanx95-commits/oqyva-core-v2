@@ -692,6 +692,7 @@ $("newTopBtn").onclick=newChat;
 
 /* SIDEBAR */
 function openSidebar(){
+  $("sidebar").style.transform="translateX(0)";
   $("sidebar").classList.add("open");
   $("overlay").classList.add("show");
   renderHistory();
@@ -699,6 +700,7 @@ function openSidebar(){
 
 function closeSidebar(){
   $("sidebar").classList.remove("open");
+  $("sidebar").style.transform=currentLanguage==="en"?"translateX(-105%)":"translateX(105%)";
   $("overlay").classList.remove("show");
 }
 
@@ -724,6 +726,7 @@ document.querySelectorAll("[data-prompt]").forEach(btn=>{
 function showModal(title,message){
   $("modalTitle").textContent=title;
   $("modalText").textContent=message;
+  $("languageHe").style.display="none";$("languageEn").style.display="none";
   $("modalBg").classList.add("show");
 }
 
