@@ -796,7 +796,7 @@ $("messageInput").addEventListener("keydown",e=>{
 });
 
 /* VOICE CHAT */
-let voiceOpen=false,voiceMuted=false,voiceStream=null,voiceAudioContext=null,voiceAnalyser=null,voiceAnimationFrame=null,voiceRecorder=null;
+let voiceOpen=false,voiceMuted=false,voiceStream=null,voiceAudioContext=null,voiceAnalyser=null,voiceAnimationFrame=null,voiceRecorder=null,voiceRecognition=null;
 let orbRenderFrame=null,orbGl=null,orbProgram=null,orbStartTime=0,voiceLevel=0;
 function initSmokeOrb(){
  const canvas=$("voiceOrbCanvas");if(!canvas||orbRenderFrame)return;
@@ -806,198 +806,51 @@ function initSmokeOrb(){
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(17.1,9.2);a*=.5;}return v;}
- void main(){
-  vec2 q=(vUv-.5)*2.;q.x*=u_resolution.x/u_resolution.y;
-  float r=length(q);if(r>1.08)discard;
-  float t=u_time*.16;float audio=clamp(u_audio,0.,1.);
-  float angle=atan(q.y,q.x);float swirl=angle+1.7*exp(-r*1.7)+t;
-  vec2 flow=vec2(cos(swirl),sin(swirl))*(.23+0.18*sin(angle*3.-t));
-  vec2 p=q*3.2+flow*2.1;
-  float n=fbm(p+vec2(t,-t*.7));
-  float warp=fbm(p*1.8+vec2(n*2.8,-n*2.2)+t*.35);
-  float wisps=fbm(p*2.5+vec2(warp*3.4,-warp*2.6)-t*.55);
-  float density=smoothstep(.24,.82,n*.56+warp*.30+wisps*.32);
-  float edge=1.-smoothstep(.76+audio*.08,1.04,r+(.10*(n-.5)));
-  float core=exp(-r*r*2.4);
-  float tendrils=smoothstep(.42,.88,warp*.55+wisps*.55)*edge;
-  float alpha=clamp((density*.76+core*.23+tendrils*.48)*edge,0.,.94);
-  float split=smoothstep(-.22,.34,q.x+.13*sin(q.y*3.+t)+.07*(n-.5));
-  vec3 white=vec3(0.88,0.86,1.0);
-  vec3 violet=vec3(.48,.16,.82);
-  vec3 color=mix(white,violet,split);
-  float glow=(.35+core*.55+density*.38)*(1.+audio*.8);
-  color*=glow;
-  color+=vec3(.45,.25,.72)*tendrils*.24;
-  gl_FragColor=vec4(color,alpha);
- }`;
+ void main(){vec2 q=(vUv-.5)*2.;q.x*=u_resolution.x/u_resolution.y;float r=length(q);if(r>1.08)discard;float t=u_time*.16;float audio=clamp(u_audio,0.,1.);float angle=atan(q.y,q.x);float swirl=angle+1.7*exp(-r*1.7)+t;vec2 flow=vec2(cos(swirl),sin(swirl))*(.23+.18*sin(angle*3.-t));vec2 p=q*3.2+flow*2.1;float n=fbm(p+vec2(t,-t*.7));float warp=fbm(p*1.8+vec2(n*2.8,-n*2.2)+t*.35);float wisps=fbm(p*2.5+vec2(warp*3.4,-warp*2.6)-t*.55);float density=smoothstep(.24,.82,n*.56+warp*.30+wisps*.32);float edge=1.-smoothstep(.76+audio*.08,1.04,r+(.10*(n-.5)));float core=exp(-r*r*2.4);float tendrils=smoothstep(.42,.88,warp*.55+wisps*.55)*edge;float alpha=clamp((density*.76+core*.23+tendrils*.48)*edge,0.,.94);float split=smoothstep(-.22,.34,q.x+.13*sin(q.y*3.+t)+.07*(n-.5));vec3 color=mix(vec3(.88,.86,1.),vec3(.48,.16,.82),split);float glow=(.35+core*.55+density*.38)*(1.+audio*.8);color*=glow;color+=vec3(.45,.25,.72)*tendrils*.24;gl_FragColor=vec4(color,alpha);}`;
  function shader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(sh));return null;}return sh;}
  const vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment);if(!vs||!fs)return;
  const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(program));return;}
- orbGl=gl;orbProgram=program;gl.useProgram(program);
- const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
- const loc=gl.getAttribLocation(program,"p");gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);orbStartTime=performance.now();
- const render=now=>{if(!voiceOpen||!orbGl)return;const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.uniform2f(gl.getUniformLocation(program,"u_resolution"),w,h);gl.uniform1f(gl.getUniformLocation(program,"u_time"),(now-orbStartTime)/1000);gl.uniform1f(gl.getUniformLocation(program,"u_audio"),voiceLevel);gl.drawArrays(gl.TRIANGLES,0,6);orbRenderFrame=requestAnimationFrame(render);};
- orbRenderFrame=requestAnimationFrame(render);
+ orbGl=gl;orbProgram=program;gl.useProgram(program);const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(program,"p");gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);orbStartTime=performance.now();
+ const render=now=>{if(!voiceOpen||!orbGl)return;const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.uniform2f(gl.getUniformLocation(program,"u_resolution"),w,h);gl.uniform1f(gl.getUniformLocation(program,"u_time"),(now-orbStartTime)/1000);gl.uniform1f(gl.getUniformLocation(program,"u_audio"),voiceLevel);gl.drawArrays(gl.TRIANGLES,0,6);orbRenderFrame=requestAnimationFrame(render);};orbRenderFrame=requestAnimationFrame(render);
 }
 function stopSmokeOrb(){if(orbRenderFrame)cancelAnimationFrame(orbRenderFrame);orbRenderFrame=null;orbGl=null;orbProgram=null;}
-
 function setVoiceState(state,label){$("voiceScreen").dataset.state=state;$("voiceStatus").textContent=label;$("voiceMic").classList.toggle("off",state==="muted");}
-function stopVoiceRecording(discard=true){
- const recorder=voiceRecorder;
- if(!recorder||recorder.state==="inactive")return;
- recorder._oqyvaDiscard=discard;
- try{recorder.stop();}catch(e){}
+function stopVoiceRecognition(){if(voiceRecognition){try{voiceRecognition.onend=null;voiceRecognition.stop();}catch(e){}voiceRecognition=null;}}
+function startVoiceRecognition(){
+ if(!voiceOpen||voiceMuted||busy||voiceRecognition)return;
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){setVoiceState("error","זיהוי הדיבור אינו נתמך בדפדפן הזה. נסה Chrome.");return;}
+ const recognition=new SpeechRecognition();voiceRecognition=recognition;
+ recognition.lang=({he:"he-IL",en:"en-US",ar:"ar-SA",es:"es-ES",fr:"fr-FR",ru:"ru-RU",de:"de-DE",pt:"pt-BR",hi:"hi-IN",zh:"zh-CN"})[currentLanguage]||"he-IL";
+ recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
+ let finalText="";
+ recognition.onstart=()=>{if(voiceOpen&&!voiceMuted)setVoiceState("listening",tr("listening"));};
+ recognition.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const text=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=text;else interim+=text;}if(interim)$("voiceCaption").textContent=interim;if(finalText.trim()){$("voiceCaption").textContent=finalText.trim();}};
+ recognition.onerror=e=>{console.warn("OQYVA speech recognition:",e.error);if(e.error==="not-allowed"||e.error==="service-not-allowed"){setVoiceState("error",tr("micDenied"));$("voiceCaption").textContent=tr("micHelp");}};
+ recognition.onend=()=>{if(voiceRecognition===recognition)voiceRecognition=null;if(finalText.trim()&&voiceOpen&&!voiceMuted&&!busy){sendVoiceMessage(finalText.trim());return;}if(voiceOpen&&!voiceMuted&&!busy){setTimeout(()=>startVoiceRecognition(),250);}};
+ try{recognition.start();}catch(e){if(voiceRecognition===recognition)voiceRecognition=null;setVoiceState("error","לא ניתן להפעיל זיהוי דיבור. נסה שוב.");}
 }
 function stopVoiceAudio(){
- stopVoiceRecording(true);
- if(voiceAnimationFrame)cancelAnimationFrame(voiceAnimationFrame);
- voiceAnimationFrame=null;
+ stopVoiceRecognition();
+ if(voiceAnimationFrame)cancelAnimationFrame(voiceAnimationFrame);voiceAnimationFrame=null;
  if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;}
  if(voiceAudioContext){try{voiceAudioContext.close();}catch(e){}voiceAudioContext=null;}
- voiceAnalyser=null;
- voiceLevel=0;
- $("voiceOrb").style.setProperty("--orb-scale","1");
+ voiceAnalyser=null;voiceLevel=0;$("voiceOrb").style.setProperty("--orb-scale","1");
 }
 async function startVoiceVisualizer(){
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Microphone access is unavailable.");
   voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC)return;
-  voiceAudioContext=new AC();
-  if(voiceAudioContext.state==="suspended")await voiceAudioContext.resume();
-  const src=voiceAudioContext.createMediaStreamSource(voiceStream);
-  voiceAnalyser=voiceAudioContext.createAnalyser();
-  voiceAnalyser.fftSize=512;
-  src.connect(voiceAnalyser);
-  const samples=new Uint8Array(voiceAnalyser.fftSize);
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  voiceAudioContext=new AC();if(voiceAudioContext.state==="suspended")await voiceAudioContext.resume();
+  const src=voiceAudioContext.createMediaStreamSource(voiceStream);voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=512;src.connect(voiceAnalyser);
   const frequencies=new Uint8Array(voiceAnalyser.frequencyBinCount);
-  const tick=()=>{
-   if(!voiceAnalyser)return;
-   voiceAnalyser.getByteFrequencyData(frequencies);
-   let sum=0;for(let i=0;i<frequencies.length;i++)sum+=frequencies[i];
-   const level=sum/frequencies.length/255;
-   voiceLevel=level;
-   $("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));
-   voiceAnalyser.getByteTimeDomainData(samples);
-   let energy=0;for(let i=0;i<samples.length;i++){const v=(samples[i]-128)/128;energy+=v*v;}
-   const rms=Math.sqrt(energy/samples.length);
-   if(voiceRecorder&&voiceRecorder.state==="recording"){
-    const now=Date.now();
-    if(rms>.025){voiceRecorder._oqyvaSpeech=true;voiceRecorder._oqyvaLastVoice=now;}
-    if(voiceRecorder._oqyvaSpeech&&now-voiceRecorder._oqyvaLastVoice>1250&&now-voiceRecorder._oqyvaStarted>900){
-     voiceRecorder._oqyvaDiscard=false;
-     try{voiceRecorder.stop();}catch(e){}
-    }else if(now-voiceRecorder._oqyvaStarted>25000){
-     voiceRecorder._oqyvaDiscard=false;
-     try{voiceRecorder.stop();}catch(e){}
-    }
-   }
-   voiceAnimationFrame=requestAnimationFrame(tick);
-  };
-  tick();
- }catch(e){
-  setVoiceState("error",tr("micDenied"));
-  $("voiceCaption").textContent=tr("micHelp");
- }
-}
-let localTranscriberPromise=null;
-async function getLocalTranscriber(){
- if(localTranscriberPromise)return localTranscriberPromise;
- localTranscriberPromise=(async()=>{
-  const {pipeline}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
-  const model="Xenova/whisper-tiny";
-  if(navigator.gpu){
-   try{
-    return await pipeline("automatic-speech-recognition",model,{device:"webgpu",dtype:"fp16"});
-   }catch(webgpuError){
-    console.warn("OQYVA local ASR: WebGPU unavailable, using WASM.",webgpuError);
-   }
-  }
-  return await pipeline("automatic-speech-recognition",model,{device:"wasm",dtype:"q8"});
- })().catch(error=>{
-  localTranscriberPromise=null;
-  throw error;
- });
- return localTranscriberPromise;
-}
-function whisperLanguageName(code){
- return ({he:"hebrew",en:"english",ar:"arabic",es:"spanish",fr:"french",ru:"russian",de:"german",pt:"portuguese",hi:"hindi",zh:"chinese"})[code]||"english";
-}
-async function transcribeVoiceBlob(blob){
- if(!voiceOpen||voiceMuted)return;
- try{
-  setVoiceState("thinking",tr("thinking"));
-  $("voiceCaption").textContent="מכין מנוע קולי מקומי...";
-  const transcriber=await getLocalTranscriber();
-  if(!voiceOpen||voiceMuted)return;
-  $("voiceCaption").textContent="מזהה את הדיבור שלך...";
-  const audioContext=voiceAudioContext||new (window.AudioContext||window.webkitAudioContext)();
-  const audioBuffer=await audioContext.decodeAudioData(await blob.arrayBuffer());
-  const channels=[];
-  for(let c=0;c<audioBuffer.numberOfChannels;c++)channels.push(audioBuffer.getChannelData(c));
-  let audio;
-  if(channels.length===1)audio=channels[0];
-  else{
-   audio=new Float32Array(audioBuffer.length);
-   for(let i=0;i<audio.length;i++){
-    let sample=0;
-    for(let c=0;c<channels.length;c++)sample+=channels[c][i];
-    audio[i]=sample/channels.length;
-   }
-  }
-  const result=await transcriber(audio,{
-   sampling_rate:audioBuffer.sampleRate,
-   language:whisperLanguageName(currentLanguage),
-   task:"transcribe"
-  });
-  if(!voiceOpen||voiceMuted)return;
-  if(result&&result.text&&result.text.trim())await sendVoiceMessage(result.text.trim());
-  else throw new Error("לא זיהיתי דיבור. נסה שוב.");
- }catch(e){
-  if(!voiceOpen||voiceMuted)return;
-  console.error("OQYVA local voice recognition failed:",e);
-  setVoiceState("error",tr("connectionError"));
-  $("voiceCaption").textContent="מנוע הזיהוי המקומי לא הצליח לפעול: "+(e.message||"שגיאה לא ידועה");
-  setTimeout(()=>{if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecording();}},2200);
- }
-}
-function startVoiceRecording(){
- if(!voiceOpen||voiceMuted||!voiceStream||voiceRecorder)return;
- if(!window.MediaRecorder){setVoiceState("error",tr("voiceUnsupported"));return;}
- const candidates=["audio/webm;codecs=opus","audio/webm","audio/mp4"];
- const mimeType=candidates.find(type=>MediaRecorder.isTypeSupported(type))||"";
- let recorder;
- try{recorder=new MediaRecorder(voiceStream,mimeType?{mimeType}:undefined);}
- catch(e){setVoiceState("error",tr("voiceUnsupported"));return;}
- const chunks=[];
- recorder._oqyvaDiscard=false;
- recorder._oqyvaSpeech=false;
- recorder._oqyvaLastVoice=0;
- recorder._oqyvaStarted=Date.now();
- recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
- recorder.onstop=()=>{
-  if(voiceRecorder===recorder)voiceRecorder=null;
-  if(recorder._oqyvaDiscard||!voiceOpen||voiceMuted)return;
-  if(!recorder._oqyvaSpeech){
-   setTimeout(()=>{if(voiceOpen&&!voiceMuted)startVoiceRecording();},180);
-   return;
-  }
-  const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
-  if(blob.size>700)transcribeVoiceBlob(blob);
-  else setTimeout(()=>{if(voiceOpen&&!voiceMuted)startVoiceRecording();},180);
- };
- recorder.onerror=()=>{
-  if(voiceRecorder===recorder)voiceRecorder=null;
-  if(voiceOpen&&!voiceMuted){setVoiceState("error",tr("connectionError"));$("voiceCaption").textContent="שגיאה בהקלטת המיקרופון.";}
- };
- voiceRecorder=recorder;
- try{recorder.start(250);}catch(e){voiceRecorder=null;setVoiceState("error",tr("connectionError"));}
+  const tick=()=>{if(!voiceAnalyser)return;voiceAnalyser.getByteFrequencyData(frequencies);let sum=0;for(let i=0;i<frequencies.length;i++)sum+=frequencies[i];const level=sum/frequencies.length/255;voiceLevel=level;$("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));voiceAnimationFrame=requestAnimationFrame(tick);};tick();
+ }catch(e){setVoiceState("error",tr("micDenied"));$("voiceCaption").textContent=tr("micHelp");}
 }
 async function getHebrewSpeechVoice(){let voices=speechSynthesis.getVoices();if(!voices.length){await Promise.race([new Promise(resolve=>speechSynthesis.addEventListener("voiceschanged",resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,1200))]);voices=speechSynthesis.getVoices();}const prefix=currentLanguage;return voices.find(v=>v.lang.toLowerCase().startsWith(prefix))||null;}
-function speakVoiceReply(text){return new Promise(async resolve=>{if(!voiceOpen||!window.speechSynthesis){resolve();return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=({he:"he-IL",en:"en-US",ar:"ar-SA",es:"es-ES",fr:"fr-FR",ru:"ru-RU",de:"de-DE",pt:"pt-BR",hi:"hi-IN",zh:"zh-CN"})[currentLanguage]||"en-US";u.rate=0.96;u.pitch=1;const hv=await getHebrewSpeechVoice();if(hv)u.voice=hv;u.onstart=()=>setVoiceState("speaking",tr("speaking"));u.onboundary=()=>{$("voiceOrb").style.setProperty("--orb-scale","1.12");setTimeout(()=>{$("voiceOrb").style.setProperty("--orb-scale","1");},140);};u.onend=resolve;u.onerror=resolve;$("voiceCaption").textContent=text;setVoiceState("speaking",tr("speaking"));speechSynthesis.speak(u);}catch(e){resolve();}});}
-async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?tr("user"):"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking",tr("thinking"));busy=true;$("sendBtn").disabled=true;try{const full=(prev?tr("continue")+":\n"+prev+"\n\n":"")+tr("user")+": "+message;const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false,language:currentLanguage})});if(!r.ok){let detail="HTTP "+r.status;try{const err=await r.json();detail=err.detail||err.message||detail;}catch(e){}throw Error("OQYVA CORE: "+detail);}const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer=tr("connectionError")+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecording();}}}
+function speakVoiceReply(text){return new Promise(async resolve=>{if(!voiceOpen||!window.speechSynthesis){resolve();return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=({he:"he-IL",en:"en-US",ar:"ar-SA",es:"es-ES",fr:"fr-FR",ru:"ru-RU",de:"de-DE",pt:"pt-BR",hi:"hi-IN",zh:"zh-CN"})[currentLanguage]||"en-US";u.rate=0.96;u.pitch=1;const hv=await getHebrewSpeechVoice();if(hv)u.voice=hv;u.onstart=()=>setVoiceState("speaking",tr("speaking"));u.onboundary=()=>{$("voiceOrb").style.setProperty("--orb-scale","1.12");setTimeout(()=>{$("voiceOrb").style.setProperty("--orb-scale","1");},140);};u.onend=()=>{resolve();if(voiceOpen&&!voiceMuted)setTimeout(startVoiceRecognition,250);};u.onerror=()=>{resolve();if(voiceOpen&&!voiceMuted)setTimeout(startVoiceRecognition,250);};$("voiceCaption").textContent=text;setVoiceState("speaking",tr("speaking"));speechSynthesis.speak(u);}catch(e){resolve();}});}
+async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?tr("user"):"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking",tr("thinking"));busy=true;$("sendBtn").disabled=true;try{const full=(prev?tr("continue")+":\n"+prev+"\n\n":"")+tr("user")+": "+message;const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false,language:currentLanguage})});if(!r.ok){let detail="HTTP "+r.status;try{const err=await r.json();detail=err.detail||err.message||detail;}catch(e){}throw Error("OQYVA CORE: "+detail);}const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer=tr("connectionError")+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecognition();}}}
 async function openVoiceChat(){
  voiceOpen=true;voiceMuted=false;
  $("voiceScreen").classList.add("open");
@@ -1005,11 +858,11 @@ async function openVoiceChat(){
  $("voiceCaption").textContent=tr("speakPrompt");
  setVoiceState("listening",tr("listening"));
  await startVoiceVisualizer();
- if(voiceOpen&&!voiceMuted&&voiceStream)startVoiceRecording();
+ if(voiceOpen&&!voiceMuted)startVoiceRecognition();
 }
 function closeVoiceChat(){
  voiceOpen=false;voiceMuted=true;
- stopVoiceRecording(true);
+ stopVoiceRecognition();
  if(window.speechSynthesis)speechSynthesis.cancel();
  stopVoiceAudio();stopSmokeOrb();voiceLevel=0;
  $("voiceScreen").classList.remove("open");
@@ -1030,7 +883,7 @@ $("voiceMic").onclick=async()=>{
   setVoiceState("listening",tr("listening"));
   $("voiceCaption").textContent=tr("speakPrompt");
   await startVoiceVisualizer();
-  if(voiceOpen&&!voiceMuted&&voiceStream)startVoiceRecording();
+  if(voiceOpen&&!voiceMuted)startVoiceRecognition();
  }
 };
 
