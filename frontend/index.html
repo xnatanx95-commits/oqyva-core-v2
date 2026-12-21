@@ -893,44 +893,33 @@ $("chatForm").onsubmit=async e=>{
 
   const input=$("messageInput");
   const message=input.value.trim();
-
   if(!message||busy)return;
-
   if(!activeId)createChat();
 
   const c=current();
-
   const previous=c.messages.slice(-8)
-    .map(m=>
-      tr(m.role==="user"?"user":"assistant")+": "+m.content
-    )
+    .map(m=>tr(m.role==="user"?"user":"assistant")+": "+m.content)
     .join("\n");
-
   addMessage("user",message);
-
   input.value="";
   resizeInput();
 
   busy=true;
   $("sendBtn").disabled=true;
-
   const typing=document.createElement("div");
   typing.className="typing";
   typing.textContent=tr("thinking");
   $("messages").appendChild(typing);
-
   $("chatArea").scrollTop=$("chatArea").scrollHeight;
 
+  const controller=new AbortController();
+  const timeoutId=setTimeout(()=>controller.abort(),60000);
   try{
-    const full=
-      (previous?tr("continue")+"\n"+previous+"\n\n":"")+
-      tr("user")+": "+message;
-
+    const full=(previous?tr("continue")+"\n"+previous+"\n\n":"")+tr("user")+": "+message;
     const response=await fetch(API_URL,{
       method:"POST",
-      headers:{
-        "Content-Type":"application/json"
-      },
+      headers:{"Content-Type":"application/json"},
+      signal:controller.signal,
       body:JSON.stringify({
         user_id:userId,
         message:full.slice(0,4900),
@@ -940,27 +929,28 @@ $("chatForm").onsubmit=async e=>{
     });
 
     if(!response.ok){
-      throw new Error(tr("serverError")+response.status);
+      let detail=tr("serverError")+response.status;
+      try{
+        const errorData=await response.json();
+        detail=errorData.detail||errorData.message||detail;
+      }catch(e){}
+      throw new Error(detail);
     }
 
     const data=await response.json();
-
+    if(!data.response||typeof data.response!=="string"){
+      throw new Error(tr("noResponse"));
+    }
     typing.remove();
-
-    addMessage(
-      "assistant",
-      data.response||tr("noResponse")
-    );
-
+    addMessage("assistant",data.response);
   }catch(err){
     typing.remove();
-
-    addMessage(
-      "assistant",
-      tr("connectionError")+err.message
-    );
-
+    const detail=err.name==="AbortError"
+      ?"הבקשה ארכה יותר מדי זמן. נסה שוב בעוד רגע."
+      :err.message;
+    addMessage("assistant",tr("connectionError")+detail);
   }finally{
+    clearTimeout(timeoutId);
     busy=false;
     $("sendBtn").disabled=false;
     input.focus();
