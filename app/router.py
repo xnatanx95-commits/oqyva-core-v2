@@ -8,6 +8,7 @@ If the request needs image/video generation and no such tool is connected, expla
 Do not invent facts. Ask one focused clarification question only when necessary.
 """
 
+
 def get_provider():
     import os
     mode = os.getenv("OQYVA_PROVIDER", "mock").lower()
@@ -15,6 +16,7 @@ def get_provider():
         from .providers.openai_provider import OpenAIProvider
         return OpenAIProvider()
     return MockProvider()
+
 
 def analyze_request(message: str, memory: Optional[str] = None, language: str = "en"):
     provider = get_provider()
@@ -24,7 +26,26 @@ def analyze_request(message: str, memory: Optional[str] = None, language: str = 
             "User-approved saved context (may be relevant):\n"
             + memory + "\n\nCurrent request:\n" + message
         )
-    language_names = {\n        "he": "Hebrew", "en": "English", "ar": "Arabic", "es": "Spanish",\n        "fr": "French", "ru": "Russian", "de": "German", "pt": "Portuguese",\n        "hi": "Hindi", "zh": "Chinese",\n    }\n    selected_language = language_names.get(language, "English")\n    language_prompt = (\n        f"\\nThe selected OQYVA interface language is {selected_language}. " \n        f"Reply in {selected_language}, unless the user explicitly asks for another language. " \n        "Keep names, code, and quoted source text in their original form when appropriate."\n    )\n    answer = provider.generate(SYSTEM_PROMPT + language_prompt, contextual_message)
+
+    language_names = {
+        "he": "Hebrew",
+        "en": "English",
+        "ar": "Arabic",
+        "es": "Spanish",
+        "fr": "French",
+        "ru": "Russian",
+        "de": "German",
+        "pt": "Portuguese",
+        "hi": "Hindi",
+        "zh": "Chinese",
+    }
+    selected_language = language_names.get(language, "English")
+    language_prompt = (
+        f"\nThe selected OQYVA interface language is {selected_language}. "
+        f"Reply in {selected_language}, unless the user explicitly asks for another language. "
+        "Keep names, code, and quoted source text in their original form when appropriate."
+    )
+    answer = provider.generate(SYSTEM_PROMPT + language_prompt, contextual_message)
     return {
         "intent": "assistant_request",
         "confidence": 1.0,
