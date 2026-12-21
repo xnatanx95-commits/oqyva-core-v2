@@ -892,8 +892,7 @@ $("chatForm").onsubmit=async e=>{
       body:JSON.stringify({
         user_id:userId,
         message:full.slice(0,4900),
-        remember:false
-      })
+        remember:false,\n        language:currentLanguage\n      })
     });
 
     if(!response.ok){
