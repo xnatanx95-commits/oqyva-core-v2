@@ -860,7 +860,7 @@ $("chatForm").onsubmit=async e=>{
 
   const previous=c.messages.slice(-8)
     .map(m=>
-      (m.role==="user"?"משתמש":"OQYVA")+": "+m.content
+      tr(m.role==="user"?"user":"assistant")+": "+m.content
     )
     .join("\n");
 
@@ -874,7 +874,7 @@ $("chatForm").onsubmit=async e=>{
 
   const typing=document.createElement("div");
   typing.className="typing";
-  typing.textContent="OQYVA חושבת...";
+  typing.textContent=tr("thinking");
   $("messages").appendChild(typing);
 
   $("chatArea").scrollTop=$("chatArea").scrollHeight;
@@ -906,7 +906,7 @@ $("chatForm").onsubmit=async e=>{
 
     addMessage(
       "assistant",
-      data.response||"לא התקבלה תשובה מהשרת."
+      data.response||tr("noResponse")
     );
 
   }catch(err){
@@ -914,7 +914,7 @@ $("chatForm").onsubmit=async e=>{
 
     addMessage(
       "assistant",
-      "לא הצלחתי להתחבר כרגע ל־OQYVA CORE. "+err.message
+      tr("connectionError")+err.message
     );
 
   }finally{
