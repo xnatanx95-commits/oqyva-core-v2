@@ -1,151 +1,195 @@
+
 <!doctype html>
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#070817">
+<meta name="theme-color" content="#080710">
 <title>OQYVA AI</title>
+
 <style>
-:root{--blue:#28c8ff;--purple:#a855f7;--bg:#070817;--panel:#11152f;--text:#f5f5ff;--muted:#aab2d2}
+:root{
+  --bg:#080710;
+  --panel:#11101c;
+  --panel2:#191526;
+  --purple:#a855f7;
+  --purple2:#7435c9;
+  --text:#f7f4ff;
+  --muted:#9992ad;
+  --border:#30243f;
+}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% 0%,#39206b 0%,transparent 45%),var(--bg);color:var(--text);font-family:Arial,sans-serif;min-height:100vh;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.4;background-image:radial-gradient(1px 1px at 15% 20%,white 50%,transparent 60%),radial-gradient(1px 1px at 75% 15%,#8bdfff 50%,transparent 60%),radial-gradient(1px 1px at 90% 70%,white 50%,transparent 60%);background-size:250px 220px}
+body{
+  margin:0;
+  min-height:100dvh;
+  background:
+    radial-gradient(ellipse at 50% -15%,#49216b55,transparent 55%),
+    var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  overflow:hidden;
+}
 button{font:inherit;cursor:pointer}
-.shell{max-width:1100px;margin:auto;padding:20px 17px 110px;position:relative}
-header{display:flex;justify-content:space-between;align-items:center}
-.brand{display:flex;align-items:center;gap:10px}
-.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,#24c9ff,#8548ee);font-size:25px;font-weight:900;box-shadow:0 0 25px #277dce}
-.brandname{font-size:21px;font-weight:900;letter-spacing:2px}
-.brandname span{color:var(--blue)}
-.sub{font-size:9px;letter-spacing:3px;color:#aab2d2}
-.status{font-size:11px;border:1px solid #34416d;padding:8px 12px;border-radius:30px;color:#b8c9eb}
-.status i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4fffc1;margin-left:6px}
-.hero{text-align:center;padding-top:35px}
-.tag{display:inline-block;border:1px solid #6355a5;border-radius:30px;padding:8px 15px;color:#d3c9ff;font-size:11px}
-h1{font-size:clamp(34px,8vw,58px);line-height:1.15;margin:20px 0 10px;font-weight:950}
-.gradient{background:linear-gradient(90deg,#fff,#69dfff,#b78aff);background-clip:text;color:transparent}
-.hero p{color:var(--muted);font-size:14px;line-height:1.8}
-.robot{height:225px;display:grid;place-items:center;position:relative}
-.halo{position:absolute;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,#398bff55,#a855f733,transparent 70%);filter:blur(8px);animation:pulse 4s infinite}
-.orbit{position:absolute;width:260px;height:75px;border:1px solid #49c5ff88;border-radius:50%;transform:rotate(-18deg)}
-.orbit.two{width:285px;height:95px;border-color:#b66aff77;transform:rotate(23deg)}
-.robot-face{position:relative;width:125px;height:125px;border-radius:43% 43% 40% 40%;background:linear-gradient(145deg,#eafcff,#60cfff 35%,#333a9d 80%);border:3px solid #b5f5ff;box-shadow:0 0 30px #35c5ff88;display:flex;align-items:center;justify-content:center}
-.face-screen{width:91px;height:68px;border-radius:28px;background:linear-gradient(#182e60,#080e2c);border:2px solid #7ceaff;display:flex;align-items:center;justify-content:space-evenly}
-.eye{width:12px;height:18px;border-radius:50%;background:#64eaff;box-shadow:0 0 14px #55ddff}
-.antenna{position:absolute;top:-19px;width:4px;height:20px;background:#76eaff}
-.antenna:after{content:"";position:absolute;top:-7px;left:-4px;width:12px;height:12px;background:#b7faff;border-radius:50%;box-shadow:0 0 15px #42cfff}
-@keyframes pulse{50%{transform:scale(1.12);opacity:.7}}
-.sectionhead{display:flex;justify-content:space-between;align-items:center;margin:20px 0 13px}
-.sectionhead h2{font-size:19px;margin:0}
-.sectionhead span{font-size:11px;color:var(--muted)}
-.tools{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.tool{position:relative;text-align:right;min-height:140px;padding:15px;border:1px solid #454b86;border-radius:19px;background:linear-gradient(145deg,#202653,#10132d);color:white;overflow:hidden;transition:.2s}
-.tool:active{transform:scale(.97)}.tool:hover{border-color:var(--accent)}
-.toolicon{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:#ffffff12;color:var(--accent);font-size:22px;border:1px solid #ffffff20}
-.tool h3{font-size:14px;margin:12px 0 5px}
-.tool p{font-size:10px;color:#abb4d6;margin:0;line-height:1.5}
-.tool b{position:absolute;left:13px;bottom:12px;color:var(--accent)}
-.premium{margin-top:17px;padding:17px;border-radius:19px;border:1px solid #a76aff88;background:linear-gradient(110deg,#38236b,#17264e);display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 0 30px #7a45d522}
-.premium h3{margin:0 0 6px;font-size:16px}
-.premium p{margin:0;color:#c3c9e7;font-size:11px}
-.premium button{border:0;border-radius:12px;padding:11px 14px;background:linear-gradient(100deg,#36cfff,#a75cff);font-weight:900;color:#08091b}
-footer{text-align:center;padding:25px;color:#737b9e;font-size:10px}
-.chatlaunch{position:fixed;right:20px;bottom:20px;z-index:20;width:62px;height:62px;border:1px solid #9bdfff;border-radius:21px;color:white;font-size:27px;background:linear-gradient(145deg,#24bfff,#7947ed);box-shadow:0 0 30px #3b9fff88}
-.chatpanel{display:none;position:fixed;z-index:30;bottom:95px;right:14px;left:14px;max-width:440px;margin-left:auto;height:min(590px,calc(100dvh - 120px));border:1px solid #6685e9;background:#090d27;border-radius:22px;box-shadow:0 20px 70px #000b;overflow:hidden;flex-direction:column}
-.chatpanel.open{display:flex}
-.chattop{padding:13px;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(90deg,#202d62,#3d2265);border-bottom:1px solid #343d6d}
-.chattitle{font-size:14px;font-weight:bold}
-.chatactions{display:flex;gap:6px}
-.chatactions button{background:#ffffff12;border:1px solid #ffffff30;color:white;border-radius:9px;padding:7px;font-size:11px}
-.messages{padding:14px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:10px}
-.welcome{text-align:center;color:#aeb8dc;font-size:12px;line-height:1.8;padding:20px 8px}
-.welcome strong{display:block;color:white;font-size:17px}
-.msg{max-width:88%;padding:11px 13px;border-radius:14px;font-size:13px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
-.msg.user{align-self:flex-start;background:#164c78;border:1px solid #3b9ad1}
-.msg.ai{align-self:flex-end;background:#252044;border:1px solid #7654a5}
-.chatinput{padding:11px;border-top:1px solid #343d6d}
-.chatform{display:flex;gap:8px;align-items:end}
-textarea{flex:1;resize:none;max-height:100px;min-height:43px;border:1px solid #43538b;border-radius:12px;padding:12px;background:#11152f;color:white;outline:none;font:13px Arial;direction:rtl}
-.send{width:44px;height:43px;border:0;border-radius:12px;background:linear-gradient(135deg,#24c9ff,#9554f5);font-size:19px}
-.note{text-align:center;color:#687397;font-size:9px;margin-top:7px}
-.history{display:none;position:absolute;z-index:3;inset:55px 0 0;background:#090d27;padding:13px;overflow:auto}
-.history.show{display:block}
-.history h4{margin:4px 0 12px}
-.historyitem{display:block;width:100%;text-align:right;padding:12px;margin-bottom:8px;border:1px solid #343d6d;border-radius:10px;background:#ffffff0a;color:white}
-.typing{color:#aeb8dc;font-size:11px}
-@media(min-width:700px){.tools{grid-template-columns:repeat(5,1fr)}.tool{min-height:165px}.chatpanel{right:25px;left:auto;width:410px;bottom:100px}.chatlaunch{right:28px;bottom:28px}}
-</style>
-</head>
-<body>
-<main class="shell">
-<header>
-<div class="brand"><div class="logo">O</div><div><div class="brandname">OQYVA <span>AI</span></div><div class="sub">CREATE BEYOND LIMITS</div></div></div>
-<div class="status"><i></i> CORE ONLINE</div>
-</header>
+button:disabled{opacity:.5;cursor:not-allowed}
 
-<section class="hero">
-<div class="tag">✦ YOUR NEXT-GEN AI SPACE ✦</div>
-<h1>העתיד של היצירה<br><span class="gradient">מתחיל כאן</span></h1><p>כל כלי הבינה המלאכותית שלך במקום אחד. תחשוב על זה — OQYVA יוצרת.</p>
-<div class="robot">
-<div class="halo"></div><div class="orbit"></div><div class="orbit two"></div>
-<div class="robot-face"><div class="antenna"></div><div class="face-screen"><i class="eye"></i><i class="eye"></i></div></div>
-</div>
-</section>
+/* HEADER */
+.topbar{
+  height:65px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 19px;
+  border-bottom:1px solid #ffffff0c;
+  position:relative;
+  z-index:5;
+}
+.brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.logo{
+  width:37px;height:37px;
+  border-radius:12px;
+  display:grid;place-items:center;
+  font-size:21px;font-weight:900;
+  background:linear-gradient(135deg,#c084fc,#6425ad);
+  box-shadow:0 0 22px #9b4be955;
+}
+.brandname{font-weight:900;letter-spacing:2px;font-size:18px}
+.brandname span{color:#c084fc}
+.brand-sub{font-size:9px;color:var(--muted);letter-spacing:2px;margin-top:3px}
+.icon-btn{
+  width:40px;height:40px;
+  border:1px solid var(--border);
+  border-radius:12px;
+  background:#ffffff08;
+  color:white;font-size:19px;
+}
+.top-actions{display:flex;gap:9px;align-items:center}
 
-<div class="sectionhead"><h2>מרכז היצירה שלך</h2><span>בחר כלי כדי להתחיל ✦</span></div>
-<section class="tools">
-<button class="tool" style="--accent:#37d5ff" data-prompt="אני רוצה ליצור תמונה. עזור לי לנסח את הרעיון שלי."><div class="toolicon">✧</div><h3>יצירת תמונות</h3><p>הפוך רעיונות לתמונות מרהיבות.</p><b>↙</b></button>
-<button class="tool" style="--accent:#bd76ff" data-prompt="אני רוצה ליצור סרטון. עזור לי לתכנן אותו."><div class="toolicon">▶</div><h3>יצירת סרטונים</h3><p>תן לרעיונות שלך תנועה וחיים.</p><b>↙</b></button>
-<button class="tool" style="--accent:#ff70cf" data-prompt="אני רוצה לכתוב משהו. עזור לי ליצור טקסט איכותי."><div class="toolicon">✎</div><h3>כתיבה חכמה</h3><p>טקסטים, רעיונות, תוכן ועוד.</p><b>↙</b></button>
-<button class="tool" style="--accent:#65a7ff" data-prompt="אני רוצה להשתמש בעוזר AI."><div class="toolicon">◈</div><h3>עוזר AI</h3><p>שאל, למד, תכנן ופתור בעיות.</p><b>↙</b></button>
-<button class="tool" style="--accent:#9e8bff" data-prompt="אני רוצה ליצור פרויקט שמשלב כמה יכולות AI."><div class="toolicon">✺</div><h3>יצירה משולבת</h3><p>כל האפשרויות. רעיון אחד גדול.</p><b>↙</b></button>
-</section>
+/* MAIN CHAT */
+.app{
+  height:calc(100dvh - 65px);
+  display:flex;
+  flex-direction:column;
+  max-width:1000px;
+  margin:auto;
+  position:relative;
+}
+.chat-area{
+  flex:1;
+  min-height:0;
+  overflow-y:auto;
+  padding:25px 18px 20px;
+  display:flex;
+  flex-direction:column;
+}
+.welcome{
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:20px 10px 35px;
+}
+.welcome-logo{
+  width:70px;height:70px;
+  border-radius:23px;
+  display:grid;place-items:center;
+  font-size:37px;font-weight:900;
+  background:linear-gradient(145deg,#c084fc,#54218d);
+  box-shadow:0 0 55px #a855f755;
+  margin-bottom:25px;
+}
+.welcome h1{
+  font-size:clamp(28px,6vw,43px);
+  margin:0 0 13px;
+  letter-spacing:-1px;
+}
+.welcome h1 span{
+  background:linear-gradient(90deg,#d8b4fe,#a855f7);
+  color:transparent;
+  background-clip:text;
+}
+.welcome p{
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.8;
+  max-width:390px;
+  margin:0;
+}
+.suggestions{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+  justify-content:center;
+  margin-top:28px;
+}
+.suggestion{
+  border:1px solid var(--border);
+  background:#ffffff06;
+  color:#d7c8ed;
+  padding:10px 13px;
+  border-radius:13px;
+  font-size:12px;
+}
+.suggestion:active{background:#9b4be922}
 
-<section class="premium"><div><h3>OQYVA PREMIUM ✦</h3><p>יותר יכולות. יותר יצירה. פחות גבולות.</p></div><button id="premiumBtn">בקרוב</button></section>
-<footer>OQYVA AI · BUILT FOR WHAT'S NEXT</footer>
-</main>
+/* MESSAGES */
+.messages{
+  width:100%;
+  max-width:760px;
+  margin:0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:17px;
+}
+.msg{
+  max-width:88%;
+  padding:13px 16px;
+  border-radius:18px;
+  font-size:14px;
+  line-height:1.8;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+.msg.user{
+  align-self:flex-start;
+  background:#34204b;
+  border:1px solid #7043a0;
+  border-bottom-left-radius:5px;
+}
+.msg.ai{
+  align-self:flex-end;
+  background:#15121f;
+  border:1px solid #342642;
+  border-bottom-right-radius:5px;
+}
+.typing{
+  align-self:flex-end;
+  color:#c084fc;
+  font-size:12px;
+  padding:10px;
+}
 
-<button class="chatlaunch" id="chatLaunch" aria-label="פתח שיחה">✦</button>
-<section class="chatpanel" id="chatPanel">
-<div class="chattop"><div class="chattitle">✦ OQYVA ASSISTANT</div><div class="chatactions"><button id="newChat">＋ חדש</button><button id="historyBtn">שיחות</button><button id="closeChat">✕</button></div></div>
-<div class="history" id="history"><h4>היסטוריית שיחות</h4><div id="historyList"></div></div>
-<div class="messages" id="messages"><div class="welcome"><strong>ברוך הבא ל־OQYVA</strong>אני כאן כדי לעזור לך לחשוב, ליצור ולהתקדם. מה ניצור היום?</div></div>
-<div class="chatinput"><form class="chatform" id="chatForm"><textarea id="messageInput" rows="1" maxlength="5000" placeholder="כתוב לי משהו..."></textarea><button class="send" id="sendBtn" type="submit">➤</button></form><div class="note">OQYVA CORE · AI ASSISTANT</div></div>
-</section>
-
-<script>
-const API_URL="https://oqyva-core-v2-2.onrender.com/v1/core";
-const $=id=>document.getElementById(id);
-const storageKey="oqyva_conversations_v1",userKey="oqyva_user_id";
-let userId=localStorage.getItem(userKey);
-if(!userId){userId="oqyva-"+(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2));localStorage.setItem(userKey,userId)}
-let conversations=[];
-try{conversations=JSON.parse(localStorage.getItem(storageKey)||"[]")}catch(e){}
-let activeId=null,busy=false;
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(conversations.slice(-40)))}catch(e){}}
-function current(){return conversations.find(c=>c.id===activeId)||createChat()}
-function createChat(){let c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:"שיחה חדשה",messages:[],updated:Date.now()};conversations.unshift(c);activeId=c.id;save();render();return c}
-function render(){let box=$("messages");box.innerHTML="";let c=conversations.find(x=>x.id===activeId);if(!c||!c.messages.length){let w=document.createElement("div");w.className="welcome";w.innerHTML="<strong>ברוך הבא ל־OQYVA</strong>אני כאן כדי לעזור לך לחשוב, ליצור ולהתקדם. מה ניצור היום?";box.appendChild(w);return}c.messages.forEach(m=>{let el=document.createElement("div");el.className="msg "+(m.role==="user"?"user":"ai");el.textContent=m.content;box.appendChild(el)});box.scrollTop=box.scrollHeight}function add(role,content){let c=current();c.messages.push({role,content});c.updated=Date.now();if(role==="user"&&c.title==="שיחה חדשה")c.title=content.slice(0,32);conversations.sort((a,b)=>b.updated-a.updated);save();render()}
-function openChat(prompt){$("chatPanel").classList.add("open");if(!activeId)createChat();if(prompt){$("messageInput").value=prompt;$("messageInput").focus()}}
-$("chatLaunch").onclick=()=>{let p=$("chatPanel");p.classList.toggle("open");if(p.classList.contains("open")&&!activeId)createChat()};
-$("closeChat").onclick=()=>$("chatPanel").classList.remove("open");
-$("newChat").onclick=()=>{createChat();$("history").classList.remove("show");$("messageInput").focus()};
-$("historyBtn").onclick=()=>{let list=$("historyList");list.innerHTML="";if(!conversations.length){list.textContent="אין עדיין שיחות שמורות"}conversations.forEach(c=>{let b=document.createElement("button");b.className="historyitem";b.textContent=c.title;b.onclick=()=>{activeId=c.id;$("history").classList.remove("show");render()};list.appendChild(b)});$("history").classList.toggle("show")};
-document.querySelectorAll(".tool").forEach(b=>b.onclick=()=>openChat(b.dataset.prompt));
-$("premiumBtn").onclick=()=>alert("מערכת המנויים של OQYVA תתווסף בהמשך.");
-$("messageInput").oninput=e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,100)+"px"};
-$("chatForm").onsubmit=async e=>{
-e.preventDefault();let input=$("messageInput"),message=input.value.trim();if(!message||busy)return;if(!activeId)createChat();add("user",message);input.value="";input.style.height="auto";busy=true;$("sendBtn").disabled=true;
-let typing=document.createElement("div");typing.className="typing";typing.textContent="OQYVA חושבת...";$("messages").appendChild(typing);
-try{
-let c=current(),previous=c.messages.slice(0,-1).slice(-8).map(m=>(m.role==="user"?"משתמש":"OQYVA")+": "+m.content).join("\n");
-let full=(previous?"המשך השיחה:\n"+previous+"\n\n":"")+"משתמש: "+message;
-let response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false})});
-if(!response.ok)throw new Error("שגיאת שרת "+response.status);
-let data=await response.json();typing.remove();add("assistant",data.response||"לא התקבלה תשובה.");
-}catch(err){typing.remove();add("assistant","לא הצלחתי להתחבר כרגע ל־OQYVA CORE. "+err.message)}
-finally{busy=false;$("sendBtn").disabled=false;input.focus()}
-};
-</script>
-</body>
-</html>
+/* COMPOSER */
+.composer-wrap{
+  padding:12px 17px 18px;
+  width:100%;
+  max-width:800px;
+  margin:0 auto;
+}
+.composer{
+  display:flex;
+  align-items:flex-end;
+  gap:9px;
+  padding:9px;
+  border:1px solid #604080;
+  border-radius:21px;
+  background:linear-gradient(145deg,#171320,#100e18);
+  box-shadow:0 0 25px #8b45c51b;
+  transition:.2s;
+}
+.composer:focus-within{
