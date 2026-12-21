@@ -516,6 +516,7 @@ border-color:#a855f7;
 <script>
 /* CORE CONNECTION */
 const API_URL="https://oqyva-core-v2-2.onrender.com/v1/core";
+const TRANSCRIBE_URL="https://oqyva-core-v2-2.onrender.com/v1/transcribe";
 
 const $=id=>document.getElementById(id);
 const translations={
@@ -795,8 +796,7 @@ $("messageInput").addEventListener("keydown",e=>{
 });
 
 /* VOICE CHAT */
-const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-let voiceOpen=false,voiceMuted=false,voiceRecognition=null,voiceStream=null,voiceAudioContext=null,voiceAnalyser=null,voiceAnimationFrame=null;
+let voiceOpen=false,voiceMuted=false,voiceStream=null,voiceAudioContext=null,voiceAnalyser=null,voiceAnimationFrame=null,voiceRecorder=null;
 let orbRenderFrame=null,orbGl=null,orbProgram=null,orbStartTime=0,voiceLevel=0;
 function initSmokeOrb(){
  const canvas=$("voiceOrbCanvas");if(!canvas||orbRenderFrame)return;
@@ -843,17 +843,158 @@ function initSmokeOrb(){
 function stopSmokeOrb(){if(orbRenderFrame)cancelAnimationFrame(orbRenderFrame);orbRenderFrame=null;orbGl=null;orbProgram=null;}
 
 function setVoiceState(state,label){$("voiceScreen").dataset.state=state;$("voiceStatus").textContent=label;$("voiceMic").classList.toggle("off",state==="muted");}
-function stopVoiceRecognition(){if(voiceRecognition){try{voiceRecognition.onend=null;voiceRecognition.stop();}catch(e){}voiceRecognition=null;}}
-function stopVoiceAudio(){if(voiceAnimationFrame)cancelAnimationFrame(voiceAnimationFrame);voiceAnimationFrame=null;if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;}if(voiceAudioContext){try{voiceAudioContext.close();}catch(e){}voiceAudioContext=null;}voiceAnalyser=null;$("voiceOrb").style.setProperty("--orb-scale","1");}
-async function startVoiceVisualizer(){try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;voiceAudioContext=new AC();const src=voiceAudioContext.createMediaStreamSource(voiceStream);voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=256;src.connect(voiceAnalyser);const data=new Uint8Array(voiceAnalyser.frequencyBinCount);const tick=()=>{if(!voiceAnalyser)return;voiceAnalyser.getByteFrequencyData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];const level=sum/data.length/255;voiceLevel=level;$("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));voiceAnimationFrame=requestAnimationFrame(tick);};tick();}catch(e){}}
-function startVoiceRecognition(){if(!voiceOpen||voiceMuted||!SpeechRecognition)return;stopVoiceRecognition();voiceRecognition=new SpeechRecognition();voiceRecognition.lang=({he:"he-IL",en:"en-US",ar:"ar-SA",es:"es-ES",fr:"fr-FR",ru:"ru-RU",de:"de-DE",pt:"pt-BR",hi:"hi-IN",zh:"zh-CN"})[currentLanguage]||"en-US";voiceRecognition.continuous=false;voiceRecognition.interimResults=true;voiceRecognition.onresult=async e=>{let finalText="",partial="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else partial+=t;}if(partial)$("voiceCaption").textContent=partial;if(finalText.trim()){stopVoiceRecognition();await sendVoiceMessage(finalText.trim());}};voiceRecognition.onerror=e=>{if(voiceOpen&&(e.error==="not-allowed"||e.error==="service-not-allowed")){setVoiceState("error",tr("micDenied"));$("voiceCaption").textContent=tr("micHelp");}};voiceRecognition.onend=()=>{voiceRecognition=null;if(voiceOpen&&!voiceMuted&&$("voiceScreen").dataset.state==="listening")setTimeout(()=>{if(voiceOpen&&!voiceMuted&&$("voiceScreen").dataset.state==="listening")startVoiceRecognition();},300);};try{voiceRecognition.start();}catch(e){voiceRecognition=null;}}
+function stopVoiceRecording(discard=true){
+ const recorder=voiceRecorder;
+ if(!recorder||recorder.state==="inactive")return;
+ recorder._oqyvaDiscard=discard;
+ try{recorder.stop();}catch(e){}
+}
+function stopVoiceAudio(){
+ stopVoiceRecording(true);
+ if(voiceAnimationFrame)cancelAnimationFrame(voiceAnimationFrame);
+ voiceAnimationFrame=null;
+ if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;}
+ if(voiceAudioContext){try{voiceAudioContext.close();}catch(e){}voiceAudioContext=null;}
+ voiceAnalyser=null;
+ voiceLevel=0;
+ $("voiceOrb").style.setProperty("--orb-scale","1");
+}
+async function startVoiceVisualizer(){
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Microphone access is unavailable.");
+  voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  voiceAudioContext=new AC();
+  if(voiceAudioContext.state==="suspended")await voiceAudioContext.resume();
+  const src=voiceAudioContext.createMediaStreamSource(voiceStream);
+  voiceAnalyser=voiceAudioContext.createAnalyser();
+  voiceAnalyser.fftSize=512;
+  src.connect(voiceAnalyser);
+  const samples=new Uint8Array(voiceAnalyser.fftSize);
+  const frequencies=new Uint8Array(voiceAnalyser.frequencyBinCount);
+  const tick=()=>{
+   if(!voiceAnalyser)return;
+   voiceAnalyser.getByteFrequencyData(frequencies);
+   let sum=0;for(let i=0;i<frequencies.length;i++)sum+=frequencies[i];
+   const level=sum/frequencies.length/255;
+   voiceLevel=level;
+   $("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));
+   voiceAnalyser.getByteTimeDomainData(samples);
+   let energy=0;for(let i=0;i<samples.length;i++){const v=(samples[i]-128)/128;energy+=v*v;}
+   const rms=Math.sqrt(energy/samples.length);
+   if(voiceRecorder&&voiceRecorder.state==="recording"){
+    const now=Date.now();
+    if(rms>.025){voiceRecorder._oqyvaSpeech=true;voiceRecorder._oqyvaLastVoice=now;}
+    if(voiceRecorder._oqyvaSpeech&&now-voiceRecorder._oqyvaLastVoice>1250&&now-voiceRecorder._oqyvaStarted>900){
+     voiceRecorder._oqyvaDiscard=false;
+     try{voiceRecorder.stop();}catch(e){}
+    }else if(now-voiceRecorder._oqyvaStarted>25000){
+     voiceRecorder._oqyvaDiscard=false;
+     try{voiceRecorder.stop();}catch(e){}
+    }
+   }
+   voiceAnimationFrame=requestAnimationFrame(tick);
+  };
+  tick();
+ }catch(e){
+  setVoiceState("error",tr("micDenied"));
+  $("voiceCaption").textContent=tr("micHelp");
+ }
+}
+async function transcribeVoiceBlob(blob){
+ if(!voiceOpen||voiceMuted)return;
+ try{
+  setVoiceState("thinking",tr("thinking"));
+  $("voiceCaption").textContent=tr("thinking");
+  const audioFormat=blob.type.includes("mp4")?"mp4":blob.type.includes("ogg")?"ogg":"webm";
+  const audioBase64=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");
+   reader.onerror=()=>reject(new Error("Could not read microphone audio."));
+   reader.readAsDataURL(blob);
+  });
+  const response=await fetch(TRANSCRIBE_URL,{
+   method:"POST",
+   headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({audio_base64:audioBase64,audio_format:audioFormat,language:currentLanguage})
+  });
+  if(!response.ok)throw new Error("תמלול נכשל ("+response.status+")");
+  const result=await response.json();
+  if(result.text&&result.text.trim())await sendVoiceMessage(result.text.trim());
+  else throw new Error("לא זיהיתי דיבור. נסה שוב.");
+ }catch(e){
+  if(!voiceOpen||voiceMuted)return;
+  setVoiceState("error",tr("connectionError"));
+  $("voiceCaption").textContent=e.message;
+  setTimeout(()=>{if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecording();}},1400);
+ }
+}
+function startVoiceRecording(){
+ if(!voiceOpen||voiceMuted||!voiceStream||voiceRecorder)return;
+ if(!window.MediaRecorder){setVoiceState("error",tr("voiceUnsupported"));return;}
+ const candidates=["audio/webm;codecs=opus","audio/webm","audio/mp4"];
+ const mimeType=candidates.find(type=>MediaRecorder.isTypeSupported(type))||"";
+ let recorder;
+ try{recorder=new MediaRecorder(voiceStream,mimeType?{mimeType}:undefined);}
+ catch(e){setVoiceState("error",tr("voiceUnsupported"));return;}
+ const chunks=[];
+ recorder._oqyvaDiscard=false;
+ recorder._oqyvaSpeech=false;
+ recorder._oqyvaLastVoice=0;
+ recorder._oqyvaStarted=Date.now();
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+ recorder.onstop=()=>{
+  if(voiceRecorder===recorder)voiceRecorder=null;
+  if(recorder._oqyvaDiscard||!recorder._oqyvaSpeech||!voiceOpen||voiceMuted)return;
+  const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
+  if(blob.size>700)transcribeVoiceBlob(blob);
+ };
+ recorder.onerror=()=>{
+  if(voiceRecorder===recorder)voiceRecorder=null;
+  if(voiceOpen&&!voiceMuted){setVoiceState("error",tr("connectionError"));$("voiceCaption").textContent="שגיאה בהקלטת המיקרופון.";}
+ };
+ voiceRecorder=recorder;
+ try{recorder.start(250);}catch(e){voiceRecorder=null;setVoiceState("error",tr("connectionError"));}
+}
 async function getHebrewSpeechVoice(){let voices=speechSynthesis.getVoices();if(!voices.length){await Promise.race([new Promise(resolve=>speechSynthesis.addEventListener("voiceschanged",resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,1200))]);voices=speechSynthesis.getVoices();}const prefix=currentLanguage;return voices.find(v=>v.lang.toLowerCase().startsWith(prefix))||null;}
 function speakVoiceReply(text){return new Promise(async resolve=>{if(!voiceOpen||!window.speechSynthesis){resolve();return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=({he:"he-IL",en:"en-US",ar:"ar-SA",es:"es-ES",fr:"fr-FR",ru:"ru-RU",de:"de-DE",pt:"pt-BR",hi:"hi-IN",zh:"zh-CN"})[currentLanguage]||"en-US";u.rate=0.96;u.pitch=1;const hv=await getHebrewSpeechVoice();if(hv)u.voice=hv;u.onstart=()=>setVoiceState("speaking",tr("speaking"));u.onboundary=()=>{$("voiceOrb").style.setProperty("--orb-scale","1.12");setTimeout(()=>{$("voiceOrb").style.setProperty("--orb-scale","1");},140);};u.onend=resolve;u.onerror=resolve;$("voiceCaption").textContent=text;setVoiceState("speaking",tr("speaking"));speechSynthesis.speak(u);}catch(e){resolve();}});}
-async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?tr("user"):"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking",tr("thinking"));busy=true;$("sendBtn").disabled=true;try{const full=(prev?tr("continue")+":\n"+prev+"\n\n":"")+tr("user")+": "+message;const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false,language:currentLanguage})});if(!r.ok)throw Error("שגיאת שרת "+r.status);const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer=tr("connectionError")+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecognition();}}}
-async function openVoiceChat(){if(!SpeechRecognition){showModal("צ'אט קולי","הדפדפן לא תומך בזיהוי דיבור. נסה לפתוח ב־Chrome.");return;}voiceOpen=true;voiceMuted=false;$("voiceScreen").classList.add("open");initSmokeOrb();$("voiceCaption").textContent=tr("speakPrompt");setVoiceState("listening",tr("listening"));await startVoiceVisualizer();if(voiceOpen&&!voiceMuted)startVoiceRecognition();}
-function closeVoiceChat(){voiceOpen=false;voiceMuted=true;stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();stopVoiceAudio();stopSmokeOrb();voiceLevel=0;$("voiceScreen").classList.remove("open");setVoiceState("idle",tr("listening"));}
-$("micBtn").onclick=openVoiceChat;$("voiceClose").onclick=closeVoiceChat;
-$("voiceMic").onclick=()=>{if(!voiceOpen)return;voiceMuted=!voiceMuted;if(voiceMuted){stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();setVoiceState("muted",tr("muted"));$("voiceCaption").textContent=tr("unmute");}else{setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecognition();}};
+async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?tr("user"):"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking",tr("thinking"));busy=true;$("sendBtn").disabled=true;try{const full=(prev?tr("continue")+":\n"+prev+"\n\n":"")+tr("user")+": "+message;const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false,language:currentLanguage})});if(!r.ok)throw Error("שגיאת שרת "+r.status);const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer=tr("connectionError")+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecording();}}}
+async function openVoiceChat(){
+ voiceOpen=true;voiceMuted=false;
+ $("voiceScreen").classList.add("open");
+ initSmokeOrb();
+ $("voiceCaption").textContent=tr("speakPrompt");
+ setVoiceState("listening",tr("listening"));
+ await startVoiceVisualizer();
+ if(voiceOpen&&!voiceMuted&&voiceStream)startVoiceRecording();
+}
+function closeVoiceChat(){
+ voiceOpen=false;voiceMuted=true;
+ stopVoiceRecording(true);
+ if(window.speechSynthesis)speechSynthesis.cancel();
+ stopVoiceAudio();stopSmokeOrb();voiceLevel=0;
+ $("voiceScreen").classList.remove("open");
+ setVoiceState("idle",tr("listening"));
+}
+$("micBtn").onclick=openVoiceChat;
+$("voiceClose").onclick=closeVoiceChat;
+$("voiceMic").onclick=async()=>{
+ if(!voiceOpen)return;
+ voiceMuted=!voiceMuted;
+ if(voiceMuted){
+  stopVoiceRecording(true);
+  if(window.speechSynthesis)speechSynthesis.cancel();
+  stopVoiceAudio();
+  setVoiceState("muted",tr("muted"));
+  $("voiceCaption").textContent=tr("unmute");
+ }else{
+  setVoiceState("listening",tr("listening"));
+  $("voiceCaption").textContent=tr("speakPrompt");
+  await startVoiceVisualizer();
+  if(voiceOpen&&!voiceMuted&&voiceStream)startVoiceRecording();
+ }
+};
 
 
 /* SEND MESSAGE */
