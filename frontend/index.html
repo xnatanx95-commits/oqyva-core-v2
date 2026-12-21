@@ -397,8 +397,8 @@ border-color:#a855f7;
 .voice-status{margin-top:35px;color:#e5d4f7;font-size:15px;text-align:center}
 .voice-caption{margin-top:12px;max-width:520px;min-height:44px;padding:0 12px;color:#a99bb9;font-size:13px;line-height:1.7;text-align:center}
 .voice-controls{display:flex;align-items:center;justify-content:center;gap:16px}
-.voice-mic{width:62px;height:62px;border-radius:22px;border:1px solid #c18af766;background:linear-gradient(145deg,#bd78fa,#7134b6);color:#fff;font-size:24px;box-shadow:0 0 28px #a855f755}
-.voice-mic.off{background:#241b30;border-color:#ffffff30}.voice-hint{font-size:11px;color:#80748e;text-align:center;margin-top:14px}
+.voice-mic{width:62px;height:62px;border:0;border-radius:0;background:transparent;color:#c58bff;font-size:24px;box-shadow:none;display:grid;place-items:center;padding:0}
+.voice-mic.off{background:transparent;color:#80748e}.voice-hint{font-size:11px;color:#80748e;text-align:center;margin-top:14px}
 @media(prefers-reduced-motion:reduce){#voiceOrbCanvas{opacity:.9}}
 /* RESPONSIVE */
 @media(min-width:700px){
@@ -487,7 +487,7 @@ border-color:#a855f7;
   <div class="voice-orb" id="voiceOrb" aria-hidden="true"><canvas id="voiceOrbCanvas"></canvas></div>
   <div class="voice-status" id="voiceStatus">מקשיב לך...</div><div class="voice-caption" id="voiceCaption">דבר אל OQYVA בעברית</div>
  </div>
- <div><div class="voice-controls"><button class="voice-mic" id="voiceMic" aria-label="השתק או הפעל מיקרופון">🎙</button></div><div class="voice-hint">לחץ על המיקרופון כדי להשתיק או להמשיך לדבר</div></div>
+ <div><div class="voice-controls"><button class="voice-mic" id="voiceMic" aria-label="השתק או הפעל מיקרופון"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V5a3 3 0 0 0-5.8-1.1"/><path d="M19 10v2a7 7 0 0 1-11.9 4.95"/><path d="M5 10v2a7 7 0 0 0 2.1 4.95"/><path d="M12 19v3m-4 0h8"/></svg></button></div><div class="voice-hint">לחץ על המיקרופון כדי להשתיק או להמשיך לדבר</div></div>
 </section>
 
 <div class="overlay" id="overlay"></div>
