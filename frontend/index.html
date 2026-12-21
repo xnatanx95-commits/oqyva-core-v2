@@ -390,24 +390,16 @@ border-color:#a855f7;
 .voice-screen.open{display:flex}.voice-head{width:100%;display:flex;align-items:center;justify-content:space-between}
 .voice-title{font-size:16px;font-weight:700;letter-spacing:1px}.voice-close{width:42px;height:42px;border-radius:14px;border:1px solid #ffffff20;background:#ffffff0b;color:#fff;font-size:20px}
 .voice-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:0}
-.voice-orb{width:min(76vw,330px);aspect-ratio:1;position:relative;border-radius:50%;isolation:isolate;filter:drop-shadow(0 0 28px #9b59d866);transform:scale(var(--orb-scale,1));transition:transform .12s ease-out}
-.voice-orb:before,.voice-orb:after,.orb-core,.orb-smoke,.orb-cloud{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none}
-.voice-orb:before{inset:5%;background:radial-gradient(ellipse at 28% 36%,#fff 0%,#f5f1ff 5%,#d9d1e8cc 13%,#bcb0d355 24%,transparent 39%),radial-gradient(ellipse at 72% 62%,#c58aff 0%,#9b4de8 10%,#7131b8cc 23%,#4a236f77 39%,transparent 57%),radial-gradient(ellipse at 48% 50%,#bca3d4 0%,#6a477f 27%,#170e22 65%);filter:url(#smokeWarp);box-shadow:inset -22px -18px 38px #030207,inset 10px 8px 28px #ffffff66,0 0 52px #a855f766;animation:orb-turn 22s linear infinite}
-.voice-orb:after{inset:10%;background:conic-gradient(from 15deg,transparent 0 8%,#fff9 13%,transparent 21% 37%,#c084fcbb 45%,transparent 57% 72%,#fff8 80%,transparent 91%);filter:blur(17px) url(#smokeWarp);mix-blend-mode:screen;animation:orb-turn 13s linear infinite reverse}
-.orb-core{inset:17%;background:radial-gradient(ellipse at 30% 35%,#fff9,transparent 35%),conic-gradient(from 70deg,transparent,#fff9 12%,transparent 26%,#a855f7aa 43%,transparent 61%,#fff7 76%,transparent);filter:blur(20px) url(#smokeWarp);mix-blend-mode:screen;animation:orb-turn 17s linear infinite}
-.orb-smoke{inset:-9%;background:radial-gradient(ellipse at 25% 40%,#fff9 0%,#e8ddff88 12%,transparent 32%),radial-gradient(ellipse at 76% 58%,#a855f7cc 0%,#873bd988 16%,transparent 38%),radial-gradient(ellipse at 49% 8%,#e7d5ff99 0%,transparent 27%),radial-gradient(ellipse at 48% 88%,#8d4acb88 0%,transparent 32%);filter:blur(13px) url(#smokeWarp);mix-blend-mode:screen;animation:smoke-drift 7s ease-in-out infinite alternate}
-.orb-cloud{inset:-13%;background:conic-gradient(from 20deg,transparent 0 9%,#e8dcff88 14%,transparent 24% 37%,#9c58e8aa 44%,transparent 55% 69%,#fff8 76%,transparent 87%);filter:blur(19px) url(#smokeWarp);mix-blend-mode:screen;mask-image:radial-gradient(ellipse,#000 28%,transparent 72%);animation:orb-turn 19s linear infinite reverse}
-.voice-screen[data-state="listening"] .voice-orb{filter:drop-shadow(0 0 48px #b67affaa)}
-.voice-screen[data-state="speaking"] .voice-orb{filter:drop-shadow(0 0 58px #d4a2ffcc)}
+.voice-orb{width:min(76vw,330px);aspect-ratio:1;position:relative;border-radius:50%;isolation:isolate;transform:scale(var(--orb-scale,1));transition:transform .12s ease-out;filter:drop-shadow(0 0 34px #9b59d866)}
+#voiceOrbCanvas{display:block;width:100%;height:100%;border-radius:50%;overflow:visible}
+.voice-screen[data-state="listening"] .voice-orb{filter:drop-shadow(0 0 44px #b67aff99)}
+.voice-screen[data-state="speaking"] .voice-orb{filter:drop-shadow(0 0 55px #d4a2ffbb)}
 .voice-status{margin-top:35px;color:#e5d4f7;font-size:15px;text-align:center}
 .voice-caption{margin-top:12px;max-width:520px;min-height:44px;padding:0 12px;color:#a99bb9;font-size:13px;line-height:1.7;text-align:center}
 .voice-controls{display:flex;align-items:center;justify-content:center;gap:16px}
 .voice-mic{width:62px;height:62px;border-radius:22px;border:1px solid #c18af766;background:linear-gradient(145deg,#bd78fa,#7134b6);color:#fff;font-size:24px;box-shadow:0 0 28px #a855f755}
 .voice-mic.off{background:#241b30;border-color:#ffffff30}.voice-hint{font-size:11px;color:#80748e;text-align:center;margin-top:14px}
-@keyframes orb-turn{to{transform:rotate(360deg)}}@keyframes orb-breathe{0%,100%{transform:scale(.96);opacity:.55}50%{transform:scale(1.04);opacity:1}}
-@keyframes smoke-drift{from{transform:translate(-3%,2%) rotate(-12deg) scale(.94)}to{transform:translate(3%,-2%) rotate(14deg) scale(1.06)}}
-@media(prefers-reduced-motion:reduce){.voice-orb:before,.voice-orb:after,.orb-core,.orb-smoke,.orb-cloud{animation:none}}
-
+@media(prefers-reduced-motion:reduce){#voiceOrbCanvas{opacity:.9}}
 /* RESPONSIVE */
 @media(min-width:700px){
   .topbar{padding:0 30px}
@@ -492,7 +484,7 @@ border-color:#a855f7;
 <section class="voice-screen" id="voiceScreen" data-state="listening" aria-label="צ'אט קולי">
  <div class="voice-head"><div class="voice-title">OQYVA <span style="color:#c084fc">VOICE</span></div><button class="voice-close" id="voiceClose" aria-label="סגירה">✕</button></div>
  <div class="voice-center">
-  <svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="smokeWarp"><feTurbulence type="fractalNoise" baseFrequency=".018 .035" numOctaves="3" seed="8" result="noise"><animate attributeName="baseFrequency" values=".018 .035;.026 .045;.018 .035" dur="12s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="22" xChannelSelector="R" yChannelSelector="G"/></filter></svg><div class="voice-orb" id="voiceOrb" aria-hidden="true"><div class="orb-core"></div><div class="orb-smoke"></div><div class="orb-cloud"></div></div>
+  <div class="voice-orb" id="voiceOrb" aria-hidden="true"><canvas id="voiceOrbCanvas"></canvas></div>
   <div class="voice-status" id="voiceStatus">מקשיב לך...</div><div class="voice-caption" id="voiceCaption">דבר אל OQYVA בעברית</div>
  </div>
  <div><div class="voice-controls"><button class="voice-mic" id="voiceMic" aria-label="השתק או הפעל מיקרופון">🎙</button></div><div class="voice-hint">לחץ על המיקרופון כדי להשתיק או להמשיך לדבר</div></div>
@@ -754,15 +746,60 @@ $("messageInput").addEventListener("keydown",e=>{
 /* VOICE CHAT */
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 let voiceOpen=false,voiceMuted=false,voiceRecognition=null,voiceStream=null,voiceAudioContext=null,voiceAnalyser=null,voiceAnimationFrame=null;
+let orbRenderFrame=null,orbGl=null,orbProgram=null,orbStartTime=0,voiceLevel=0;
+function initSmokeOrb(){
+ const canvas=$("voiceOrbCanvas");if(!canvas||orbRenderFrame)return;
+ const gl=canvas.getContext("webgl",{alpha:true,antialias:true,premultipliedAlpha:false});if(!gl)return;
+ const vertex=`attribute vec2 p; varying vec2 vUv; void main(){vUv=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
+ const fragment=`precision highp float; varying vec2 vUv; uniform vec2 u_resolution; uniform float u_time; uniform float u_audio;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+ float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*noise(p);p=p*2.03+vec2(17.1,9.2);a*=.5;}return v;}
+ void main(){
+  vec2 q=(vUv-.5)*2.;q.x*=u_resolution.x/u_resolution.y;
+  float r=length(q);if(r>1.08)discard;
+  float t=u_time*.16;float audio=clamp(u_audio,0.,1.);
+  float angle=atan(q.y,q.x);float swirl=angle+1.7*exp(-r*1.7)+t;
+  vec2 flow=vec2(cos(swirl),sin(swirl))*(.23+0.18*sin(angle*3.-t));
+  vec2 p=q*3.2+flow*2.1;
+  float n=fbm(p+vec2(t,-t*.7));
+  float warp=fbm(p*1.8+vec2(n*2.8,-n*2.2)+t*.35);
+  float wisps=fbm(p*2.5+vec2(warp*3.4,-warp*2.6)-t*.55);
+  float density=smoothstep(.24,.82,n*.56+warp*.30+wisps*.32);
+  float edge=1.-smoothstep(.76+audio*.08,1.04,r+(.10*(n-.5)));
+  float core=exp(-r*r*2.4);
+  float tendrils=smoothstep(.42,.88,warp*.55+wisps*.55)*edge;
+  float alpha=clamp((density*.76+core*.23+tendrils*.48)*edge,0.,.94);
+  float split=smoothstep(-.22,.34,q.x+.13*sin(q.y*3.+t)+.07*(n-.5));
+  vec3 white=vec3(0.88,0.86,1.0);
+  vec3 violet=vec3(.48,.16,.82);
+  vec3 color=mix(white,violet,split);
+  float glow=(.35+core*.55+density*.38)*(1.+audio*.8);
+  color*=glow;
+  color+=vec3(.45,.25,.72)*tendrils*.24;
+  gl_FragColor=vec4(color,alpha);
+ }`;
+ function shader(type,src){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(sh));return null;}return sh;}
+ const vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment);if(!vs||!fs)return;
+ const program=gl.createProgram();gl.attachShader(program,vs);gl.attachShader(program,fs);gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS)){console.warn(gl.getProgramInfoLog(program));return;}
+ orbGl=gl;orbProgram=program;gl.useProgram(program);
+ const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,-1,1,1,-1,1,1]),gl.STATIC_DRAW);
+ const loc=gl.getAttribLocation(program,"p");gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);orbStartTime=performance.now();
+ const render=now=>{if(!voiceOpen||!orbGl)return;const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.floor(canvas.clientWidth*dpr)),h=Math.max(1,Math.floor(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.useProgram(program);gl.uniform2f(gl.getUniformLocation(program,"u_resolution"),w,h);gl.uniform1f(gl.getUniformLocation(program,"u_time"),(now-orbStartTime)/1000);gl.uniform1f(gl.getUniformLocation(program,"u_audio"),voiceLevel);gl.drawArrays(gl.TRIANGLES,0,6);orbRenderFrame=requestAnimationFrame(render);};
+ orbRenderFrame=requestAnimationFrame(render);
+}
+function stopSmokeOrb(){if(orbRenderFrame)cancelAnimationFrame(orbRenderFrame);orbRenderFrame=null;orbGl=null;orbProgram=null;}
+
 function setVoiceState(state,label){$("voiceScreen").dataset.state=state;$("voiceStatus").textContent=label;$("voiceMic").classList.toggle("off",state==="muted");}
 function stopVoiceRecognition(){if(voiceRecognition){try{voiceRecognition.onend=null;voiceRecognition.stop();}catch(e){}voiceRecognition=null;}}
 function stopVoiceAudio(){if(voiceAnimationFrame)cancelAnimationFrame(voiceAnimationFrame);voiceAnimationFrame=null;if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;}if(voiceAudioContext){try{voiceAudioContext.close();}catch(e){}voiceAudioContext=null;}voiceAnalyser=null;$("voiceOrb").style.setProperty("--orb-scale","1");}
-async function startVoiceVisualizer(){try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;voiceAudioContext=new AC();const src=voiceAudioContext.createMediaStreamSource(voiceStream);voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=256;src.connect(voiceAnalyser);const data=new Uint8Array(voiceAnalyser.frequencyBinCount);const tick=()=>{if(!voiceAnalyser)return;voiceAnalyser.getByteFrequencyData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];const level=sum/data.length/255;$("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));voiceAnimationFrame=requestAnimationFrame(tick);};tick();}catch(e){}}
+async function startVoiceVisualizer(){try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;voiceAudioContext=new AC();const src=voiceAudioContext.createMediaStreamSource(voiceStream);voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=256;src.connect(voiceAnalyser);const data=new Uint8Array(voiceAnalyser.frequencyBinCount);const tick=()=>{if(!voiceAnalyser)return;voiceAnalyser.getByteFrequencyData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];const level=sum/data.length/255;voiceLevel=level;$("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));voiceAnimationFrame=requestAnimationFrame(tick);};tick();}catch(e){}}
 function startVoiceRecognition(){if(!voiceOpen||voiceMuted||!SpeechRecognition)return;stopVoiceRecognition();voiceRecognition=new SpeechRecognition();voiceRecognition.lang="he-IL";voiceRecognition.continuous=false;voiceRecognition.interimResults=true;voiceRecognition.onresult=async e=>{let finalText="",partial="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else partial+=t;}if(partial)$("voiceCaption").textContent=partial;if(finalText.trim()){stopVoiceRecognition();await sendVoiceMessage(finalText.trim());}};voiceRecognition.onerror=e=>{if(voiceOpen&&(e.error==="not-allowed"||e.error==="service-not-allowed")){setVoiceState("error","אין הרשאה למיקרופון");$("voiceCaption").textContent="בדוק את הרשאות המיקרופון של האתר.";}};voiceRecognition.onend=()=>{voiceRecognition=null;if(voiceOpen&&!voiceMuted&&$("voiceScreen").dataset.state==="listening")setTimeout(()=>{if(voiceOpen&&!voiceMuted&&$("voiceScreen").dataset.state==="listening")startVoiceRecognition();},300);};try{voiceRecognition.start();}catch(e){voiceRecognition=null;}}
 function speakVoiceReply(text){return new Promise(resolve=>{if(!voiceOpen||!window.speechSynthesis){resolve();return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="he-IL";u.rate=1;const hv=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith("he"));if(hv)u.voice=hv;u.onboundary=()=>{$("voiceOrb").style.setProperty("--orb-scale","1.12");setTimeout(()=>{$("voiceOrb").style.setProperty("--orb-scale","1");},140);};u.onend=resolve;u.onerror=resolve;setVoiceState("speaking","OQYVA מדברת...");$("voiceCaption").textContent=text;speechSynthesis.speak(u);});}
 async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?"משתמש":"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking","OQYVA חושבת...");busy=true;$("sendBtn").disabled=true;try{const full=(prev?"המשך השיחה:\n"+prev+"\n\n":"")+"משתמש: "+message;const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false})});if(!r.ok)throw Error("שגיאת שרת "+r.status);const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer="לא הצלחתי להתחבר כרגע ל־OQYVA CORE. "+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening","מקשיב לך...");$("voiceCaption").textContent="דבר אל OQYVA בעברית";startVoiceRecognition();}}}
-async function openVoiceChat(){if(!SpeechRecognition){showModal("צ'אט קולי","הדפדפן לא תומך בזיהוי דיבור. נסה לפתוח ב־Chrome.");return;}voiceOpen=true;voiceMuted=false;$("voiceScreen").classList.add("open");$("voiceCaption").textContent="דבר אל OQYVA בעברית";setVoiceState("listening","מקשיב לך...");await startVoiceVisualizer();if(voiceOpen&&!voiceMuted)startVoiceRecognition();}
-function closeVoiceChat(){voiceOpen=false;voiceMuted=true;stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();stopVoiceAudio();$("voiceScreen").classList.remove("open");setVoiceState("idle","מקשיב לך...");}
+async function openVoiceChat(){if(!SpeechRecognition){showModal("צ'אט קולי","הדפדפן לא תומך בזיהוי דיבור. נסה לפתוח ב־Chrome.");return;}voiceOpen=true;voiceMuted=false;$("voiceScreen").classList.add("open");initSmokeOrb();$("voiceCaption").textContent="דבר אל OQYVA בעברית";setVoiceState("listening","מקשיב לך...");await startVoiceVisualizer();if(voiceOpen&&!voiceMuted)startVoiceRecognition();}
+function closeVoiceChat(){voiceOpen=false;voiceMuted=true;stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();stopVoiceAudio();stopSmokeOrb();voiceLevel=0;$("voiceScreen").classList.remove("open");setVoiceState("idle","מקשיב לך...");}
 $("micBtn").onclick=openVoiceChat;$("voiceClose").onclick=closeVoiceChat;
 $("voiceMic").onclick=()=>{if(!voiceOpen)return;voiceMuted=!voiceMuted;if(voiceMuted){stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();setVoiceState("muted","המיקרופון מושתק");$("voiceCaption").textContent="לחץ שוב כדי להמשיך לדבר";}else{setVoiceState("listening","מקשיב לך...");$("voiceCaption").textContent="דבר אל OQYVA בעברית";startVoiceRecognition();}};
 
