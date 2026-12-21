@@ -947,9 +947,14 @@ function startVoiceRecording(){
  recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
  recorder.onstop=()=>{
   if(voiceRecorder===recorder)voiceRecorder=null;
-  if(recorder._oqyvaDiscard||!recorder._oqyvaSpeech||!voiceOpen||voiceMuted)return;
+  if(recorder._oqyvaDiscard||!voiceOpen||voiceMuted)return;
+  if(!recorder._oqyvaSpeech){
+   setTimeout(()=>{if(voiceOpen&&!voiceMuted)startVoiceRecording();},180);
+   return;
+  }
   const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
   if(blob.size>700)transcribeVoiceBlob(blob);
+  else setTimeout(()=>{if(voiceOpen&&!voiceMuted)startVoiceRecording();},180);
  };
  recorder.onerror=()=>{
   if(voiceRecorder===recorder)voiceRecorder=null;
