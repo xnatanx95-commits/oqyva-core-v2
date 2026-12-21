@@ -72,8 +72,22 @@ async def speak_voice(payload: SpeechRequest):
         "de": "de-DE-ConradNeural", "pt": "pt-BR-AntonioNeural",
         "hi": "hi-IN-MadhurNeural", "zh": "zh-CN-YunxiNeural",
     }
+    # Select speech voice from the actual reply text, not only the UI language.
+    text = payload.text
+    if any("\\u0590" <= ch <= "\\u05FF" for ch in text):
+        voice = "he-IL-AvriNeural"
+    elif any("\\u0600" <= ch <= "\\u06FF" for ch in text):
+        voice = "ar-SA-HamedNeural"
+    elif any("\\u4E00" <= ch <= "\\u9FFF" for ch in text):
+        voice = "zh-CN-YunxiNeural"
+    elif any("\\u0900" <= ch <= "\\u097F" for ch in text):
+        voice = "hi-IN-MadhurNeural"
+    elif any("\\u0400" <= ch <= "\\u04FF" for ch in text):
+        voice = "ru-RU-DmitryNeural"
+    else:
+        voice = voices[payload.language]
     try:
-        communicator = edge_tts.Communicate(payload.text, voices[payload.language])
+        communicator = edge_tts.Communicate(text, voice)
         audio = bytearray()
         async for chunk in communicator.stream():
             if chunk.get("type") == "audio":
