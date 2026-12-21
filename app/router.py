@@ -16,7 +16,7 @@ def get_provider():
         return OpenAIProvider()
     return MockProvider()
 
-def analyze_request(message: str, memory: Optional[str] = None):
+def analyze_request(message: str, memory: Optional[str] = None, language: str = "en"):
     provider = get_provider()
     contextual_message = message
     if memory:
@@ -24,7 +24,7 @@ def analyze_request(message: str, memory: Optional[str] = None):
             "User-approved saved context (may be relevant):\n"
             + memory + "\n\nCurrent request:\n" + message
         )
-    answer = provider.generate(SYSTEM_PROMPT, contextual_message)
+    language_names = {\n        "he": "Hebrew", "en": "English", "ar": "Arabic", "es": "Spanish",\n        "fr": "French", "ru": "Russian", "de": "German", "pt": "Portuguese",\n        "hi": "Hindi", "zh": "Chinese",\n    }\n    selected_language = language_names.get(language, "English")\n    language_prompt = (\n        f"\\nThe selected OQYVA interface language is {selected_language}. " \n        f"Reply in {selected_language}, unless the user explicitly asks for another language. " \n        "Keep names, code, and quoted source text in their original form when appropriate."\n    )\n    answer = provider.generate(SYSTEM_PROMPT + language_prompt, contextual_message)
     return {
         "intent": "assistant_request",
         "confidence": 1.0,
