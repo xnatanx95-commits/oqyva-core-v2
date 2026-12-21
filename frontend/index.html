@@ -841,7 +841,7 @@ async function getLocalWhisper(){
  if(!localWhisperPromise){
   localWhisperPromise=(async()=>{
    const {pipeline}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
-   const model=await pipeline("automatic-speech-recognition","onnx-community/whisper-tiny",{dtype:"q8"});voiceModelReady=true;return model;
+   const model=await pipeline("automatic-speech-recognition","onnx-community/whisper-base",{dtype:"q8"});voiceModelReady=true;return model;
   })().catch(err=>{localWhisperPromise=null;throw err;});
  }
  return localWhisperPromise;
@@ -863,7 +863,7 @@ async function transcribeVoiceBlob(blob){
   for(let ch=0;ch<channels;ch++){const data=decoded.getChannelData(ch);value+=(data[lo]*(1-mix)+data[hi]*mix)/channels;}
   samples[i]=value;
  }
- const result=await model(samples,{language:voiceLanguageName(),task:"transcribe"});
+ const result=await model(samples,{task:"transcribe"});
  return (result?.text||"").trim();
 }
 function startVoiceRecognition(){
@@ -914,11 +914,38 @@ async function startVoiceVisualizer(){
   voiceAudioContext=new AC();if(voiceAudioContext.state==="suspended")await voiceAudioContext.resume();
   const src=voiceAudioContext.createMediaStreamSource(voiceStream);voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=512;src.connect(voiceAnalyser);
   const frequencies=new Uint8Array(voiceAnalyser.frequencyBinCount);
-  const waveform=new Uint8Array(voiceAnalyser.fftSize);const tick=()=>{if(!voiceAnalyser)return;voiceAnalyser.getByteFrequencyData(frequencies);let sum=0;for(let i=0;i<frequencies.length;i++)sum+=frequencies[i];const level=sum/frequencies.length/255;voiceAnalyser.getByteTimeDomainData(waveform);let energy=0;for(let i=0;i<waveform.length;i++){const v=(waveform[i]-128)/128;energy+=v*v;}const rms=Math.sqrt(energy/waveform.length);voiceLevel=level;$("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));if(voiceRecorder&&voiceRecorder.state==="recording"){const now=performance.now();if(rms>.018){voiceSpeechStarted=true;voiceSilenceSince=0;}else if(voiceSpeechStarted){if(!voiceSilenceSince)voiceSilenceSince=now;if(now-voiceSilenceSince>850){try{voiceRecorder.stop();}catch(e){}}}if(now-voiceRecordingStartedAt>12000){try{voiceRecorder.stop();}catch(e){}}}voiceAnimationFrame=requestAnimationFrame(tick);};tick();
+  const waveform=new Uint8Array(voiceAnalyser.fftSize);const tick=()=>{if(!voiceAnalyser)return;voiceAnalyser.getByteFrequencyData(frequencies);let sum=0;for(let i=0;i<frequencies.length;i++)sum+=frequencies[i];const level=sum/frequencies.length/255;voiceAnalyser.getByteTimeDomainData(waveform);let energy=0;for(let i=0;i<waveform.length;i++){const v=(waveform[i]-128)/128;energy+=v*v;}const rms=Math.sqrt(energy/waveform.length);voiceLevel=level;$("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));if(voiceRecorder&&voiceRecorder.state==="recording"){const now=performance.now();if(rms>.018){voiceSpeechStarted=true;voiceSilenceSince=0;}else if(voiceSpeechStarted){if(!voiceSilenceSince)voiceSilenceSince=now;if(now-voiceSilenceSince>1300){try{voiceRecorder.stop();}catch(e){}}}if(now-voiceRecordingStartedAt>20000){try{voiceRecorder.stop();}catch(e){}}}voiceAnimationFrame=requestAnimationFrame(tick);};tick();
  }catch(e){setVoiceState("error",tr("micDenied"));$("voiceCaption").textContent=tr("micHelp");}
 }
 async function getHebrewSpeechVoice(){let voices=speechSynthesis.getVoices();if(!voices.length){await Promise.race([new Promise(resolve=>speechSynthesis.addEventListener("voiceschanged",resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,1200))]);voices=speechSynthesis.getVoices();}const prefix=currentLanguage;return voices.find(v=>v.lang.toLowerCase().startsWith(prefix))||null;}
-function speakVoiceReply(text){return new Promise(async resolve=>{if(!voiceOpen||!window.speechSynthesis){resolve();return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=({he:"he-IL",en:"en-US",ar:"ar-SA",es:"es-ES",fr:"fr-FR",ru:"ru-RU",de:"de-DE",pt:"pt-BR",hi:"hi-IN",zh:"zh-CN"})[currentLanguage]||"en-US";u.rate=0.96;u.pitch=1;const hv=await getHebrewSpeechVoice();if(hv)u.voice=hv;u.onstart=()=>setVoiceState("speaking",tr("speaking"));u.onboundary=()=>{$("voiceOrb").style.setProperty("--orb-scale","1.12");setTimeout(()=>{$("voiceOrb").style.setProperty("--orb-scale","1");},140);};u.onend=()=>{resolve();};u.onerror=()=>{resolve();};$("voiceCaption").textContent=text;setVoiceState("speaking",tr("speaking"));speechSynthesis.speak(u);}catch(e){resolve();}});}
+let voicePlaybackAudio=null;
+async function speakVoiceReply(text){
+ if(!voiceOpen)return;
+ $("voiceCaption").textContent=text;setVoiceState("speaking",tr("speaking"));
+ try{
+  if(voicePlaybackAudio){voicePlaybackAudio.pause();voicePlaybackAudio=null;}
+  const response=await fetch(API_URL.replace("/v1/core","/v1/speak"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text.slice(0,4000),language:currentLanguage})});
+  if(!response.ok)throw new Error("Neural speech unavailable: HTTP "+response.status);
+  const blob=await response.blob();if(!blob.size)throw new Error("Empty speech audio");
+  const url=URL.createObjectURL(blob);
+  await new Promise((resolve,reject)=>{
+   const audio=new Audio(url);voicePlaybackAudio=audio;
+   audio.onended=()=>{URL.revokeObjectURL(url);if(voicePlaybackAudio===audio)voicePlaybackAudio=null;resolve();};
+   audio.onerror=()=>{URL.revokeObjectURL(url);if(voicePlaybackAudio===audio)voicePlaybackAudio=null;reject(new Error("Audio playback failed"));};
+   audio.play().catch(reject);
+  });
+ }catch(err){
+  console.warn("OQYVA neural TTS fallback",err);
+  if(!window.speechSynthesis)return;
+  await new Promise(async resolve=>{
+   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);
+    u.lang=({he:"he-IL",en:"en-US",ar:"ar-SA",es:"es-ES",fr:"fr-FR",ru:"ru-RU",de:"de-DE",pt:"pt-BR",hi:"hi-IN",zh:"zh-CN"})[currentLanguage]||"he-IL";
+    u.rate=0.94;u.pitch=1;const hv=await getHebrewSpeechVoice();if(hv)u.voice=hv;
+    u.onend=resolve;u.onerror=resolve;speechSynthesis.speak(u);
+   }catch(e){resolve();}
+  });
+ }
+}
 async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?tr("user"):"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking",tr("thinking"));busy=true;$("sendBtn").disabled=true;try{const full=(prev?tr("continue")+":\n"+prev+"\n\n":"")+tr("user")+": "+message;const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false,language:currentLanguage})});if(!r.ok){let detail="HTTP "+r.status;try{const err=await r.json();detail=err.detail||err.message||detail;}catch(e){}throw Error("OQYVA CORE: "+detail);}const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer=tr("connectionError")+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecognition();}}}
 async function openVoiceChat(){
  voiceOpen=true;voiceMuted=false;
