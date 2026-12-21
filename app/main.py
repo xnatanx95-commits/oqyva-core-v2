@@ -94,9 +94,11 @@ def run_core(payload: CoreRequest):
         result = analyze_request(payload.message, saved, payload.language)
     except Exception as exc:
         logging.exception("OQYVA CORE provider request failed")
+        # Expose only safe RuntimeError messages for configuration and empty-response diagnosis.
+        safe_reason = str(exc)[:240] if isinstance(exc, RuntimeError) else type(exc).__name__
         raise HTTPException(
             status_code=502,
-            detail=f"AI provider request failed: {type(exc).__name__}"
+            detail=f"AI provider request failed: {safe_reason}"
         ) from exc
 
     if payload.remember:
