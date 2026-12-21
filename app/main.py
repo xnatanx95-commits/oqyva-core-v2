@@ -1,5 +1,6 @@
 import base64
 import binascii
+import logging
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -74,9 +75,10 @@ def transcribe_voice(payload: AudioTranscriptionRequest):
             payload.language,
         )
     except Exception as exc:
+        logging.exception("OQYVA voice transcription failed")
         raise HTTPException(
             status_code=502,
-            detail="Audio transcription failed.",
+            detail=f"Audio transcription failed: {type(exc).__name__}",
         ) from exc
 
     if not text.strip():
@@ -91,9 +93,10 @@ def run_core(payload: CoreRequest):
     try:
         result = analyze_request(payload.message, saved, payload.language)
     except Exception as exc:
+        logging.exception("OQYVA CORE provider request failed")
         raise HTTPException(
             status_code=502,
-            detail="AI provider request failed or is not configured."
+            detail=f"AI provider request failed: {type(exc).__name__}"
         ) from exc
 
     if payload.remember:
