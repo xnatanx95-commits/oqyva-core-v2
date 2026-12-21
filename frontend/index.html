@@ -1,4 +1,5 @@
 <!doctype html>
+<!doctype html>
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
@@ -191,7 +192,8 @@ button:disabled{opacity:.5;cursor:not-allowed}
   box-shadow:0 0 25px #8b45c51b;
   transition:.2s;
 }
-.composer:focus-within{Natachi, [⁨21⁩ בדצמ׳, ⁨2026⁩ ב-⁨12:25⁩]
+.composer:focus-within{
+
 border-color:#a855f7;
   box-shadow:0 0 25px #a855f733;
 }
@@ -404,3 +406,460 @@ border-color:#a855f7;
       <div class="brand-sub">CREATE BEYOND LIMITS</div>
     </div>
   </div>
+
+<div class="top-actions">
+    <button class="icon-btn" id="newTopBtn" aria-label="שיחה חדשה">＋</button>
+  </div>
+</header>
+
+<main class="app">
+
+  <section class="chat-area" id="chatArea">
+    <div class="welcome" id="welcome">
+      <div class="welcome-logo">O</div>
+      <h1>מה ניצור <span>היום?</span></h1>
+      <p>ברוך הבא ל־OQYVA. המקום שבו רעיונות הופכים למציאות.</p>
+
+      <div class="suggestions">
+        <button class="suggestion" data-prompt="עזור לי ליצור רעיון חדש">✦ רעיון חדש</button>
+        <button class="suggestion" data-prompt="כתוב לי טקסט יצירתי ומעניין">✎ כתיבה</button>
+        <button class="suggestion" data-prompt="עזור לי לתכנן פרויקט">◈ תכנון פרויקט</button>
+      </div>
+    </div>
+
+    <div class="messages" id="messages"></div>
+  </section>
+
+  <div class="composer-wrap">
+    <form class="composer" id="chatForm">
+
+      <div class="plus-wrap">
+        <button type="button" id="plusBtn" aria-label="אפשרויות">＋</button>
+        <div class="plus-menu" id="plusMenu">
+          <button type="button" data-prompt="אני רוצה ליצור תמונה. עזור לי לתכנן אותה.">✧ יצירת תמונות</button>
+          <button type="button" data-prompt="אני רוצה ליצור סרטון. עזור לי לתכנן אותו.">▶ יצירת סרטונים</button>
+          <button type="button" data-prompt="עזור לי לכתוב תוכן איכותי.">✎ כתיבה חכמה</button>
+          <button type="button" data-prompt="אני רוצה לתכנן פרויקט חדש.">✺ פרויקט חדש</button>
+        </div>
+      </div>
+
+      <textarea id="messageInput" rows="1" maxlength="5000"
+        placeholder="שאל את OQYVA משהו..."></textarea>
+
+      <button type="button" id="micBtn" aria-label="הכתבה קולית">
+        <svg width="21" height="21" viewBox="0 0 24 24"
+             fill="none" stroke="currentColor" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2.5" width="6" height="12" rx="3"/>
+          <path d="M5.5 10.5v1a6.5 6.5 0 0 0 13 0v-1"/>
+          <path d="M12 18v3.5M9 21.5h6"/>
+        </svg>
+      </button>
+
+      <button class="send" id="sendBtn" type="submit" aria-label="שליחה">➤</button>
+
+    </form>
+    <div class="disclaimer">OQYVA AI · CREATE WITHOUT LIMITS</div>
+  </div>
+
+</main>
+
+<div class="overlay" id="overlay"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="side-head">
+    <div class="side-title">✦ OQYVA</div>
+    <button class="icon-btn" id="closeMenu">✕</button>
+  </div>
+
+  <button class="side-new" id="newChatBtn">＋ שיחה חדשה</button>
+
+  <div class="side-label">השיחות האחרונות</div>
+  <div class="history-list" id="historyList"></div>
+
+  <div class="side-bottom">
+    <button id="settingsBtn">⚙ הגדרות</button>
+    <button id="premiumBtn">✦ OQYVA Premium</button>
+  </div>
+</aside>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h2 id="modalTitle">הגדרות</h2>
+    <p id="modalText">ההגדרות והאפשרויות הנוספות של OQYVA יתווספו בהמשך.</p>
+    <button id="modalClose">סגירה</button>
+  </div>
+</div>
+
+<script>
+/* CORE CONNECTION */
+const API_URL="https://oqyva-core-v2-2.onrender.com/v1/core";
+
+const $=id=>document.getElementById(id);
+
+const storageKey="oqyva_conversations_v1";
+const userKey="oqyva_user_id";
+
+let userId=localStorage.getItem(userKey);
+
+if(!userId){
+  userId="oqyva-"+(
+    crypto.randomUUID
+      ? crypto.randomUUID()
+      : Math.random().toString(36).slice(2)
+  );
+  localStorage.setItem(userKey,userId);
+}
+
+let conversations=[];
+
+try{
+  conversations=JSON.parse(localStorage.getItem(storageKey)||"[]");
+  if(!Array.isArray(conversations)) conversations=[];
+}catch(e){
+  conversations=[];
+}
+
+let activeId=null;
+let busy=false;
+let recognition=null;
+let listening=false;
+
+/* CONVERSATIONS */
+function save(){
+  try{
+    localStorage.setItem(
+      storageKey,
+      JSON.stringify(conversations.slice(0,40))
+    );
+  }catch(e){}
+}
+
+function createChat(){
+  const c={
+    id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+    title:"שיחה חדשה",
+    messages:[],
+    updated:Date.now()
+  };
+
+  conversations.unshift(c);
+  activeId=c.id;
+  save();
+  render();
+  renderHistory();
+
+  return c;
+}
+
+function current(){
+  return conversations.find(c=>c.id===activeId)||createChat();
+}
+
+function addMessage(role,content){
+  const c=current();
+
+  c.messages.push({role,content});
+  c.updated=Date.now();
+
+  if(role==="user"&&c.title==="שיחה חדשה"){
+    c.title=content.slice(0,35);
+  }
+
+  conversations.sort((a,b)=>b.updated-a.updated);
+
+  save();
+  render();
+  renderHistory();
+}
+
+function render(){
+  const box=$("messages");
+  const welcome=$("welcome");
+
+  box.innerHTML="";
+
+  const c=conversations.find(x=>x.id===activeId);
+
+  if(!c||!c.messages.length){
+    welcome.style.display="flex";
+    return;
+  }
+
+  welcome.style.display="none";
+
+  c.messages.forEach(m=>{
+    const el=document.createElement("div");
+
+    el.className="msg "+(
+      m.role==="user"?"user":"ai"
+    );
+
+    el.textContent=m.content;
+    box.appendChild(el);
+  });
+
+  $("chatArea").scrollTop=$("chatArea").scrollHeight;
+}
+
+function renderHistory(){
+  const list=$("historyList");
+  list.innerHTML="";
+
+  if(!conversations.length){
+    const empty=document.createElement("div");
+    empty.className="side-label";
+    empty.textContent="עדיין אין שיחות";
+    list.appendChild(empty);
+    return;
+  }
+
+  conversations.forEach(c=>{
+    const b=document.createElement("button");
+
+    b.className="history-item"+(
+      c.id===activeId?" active":""
+    );
+
+    b.textContent=c.title;
+    b.onclick=()=>{
+      activeId=c.id;
+      render();
+      renderHistory();
+      closeSidebar();
+    };
+
+    list.appendChild(b);
+  });
+}
+
+/* NEW CHAT */
+function newChat(){
+  if(busy)return;
+
+  createChat();
+  $("messageInput").focus();
+}
+
+$("newChatBtn").onclick=newChat;
+$("newTopBtn").onclick=newChat;
+
+/* SIDEBAR */
+function openSidebar(){
+  $("sidebar").classList.add("open");
+  $("overlay").classList.add("show");
+  renderHistory();
+}
+
+function closeSidebar(){
+  $("sidebar").classList.remove("open");
+  $("overlay").classList.remove("show");
+}
+
+$("menuBtn").onclick=openSidebar;
+$("closeMenu").onclick=closeSidebar;
+$("overlay").onclick=closeSidebar;
+
+/* PLUS MENU */
+$("plusBtn").onclick=()=>{
+  $("plusMenu").classList.toggle("show");
+};
+
+document.querySelectorAll("[data-prompt]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    $("messageInput").value=btn.dataset.prompt;
+    $("plusMenu").classList.remove("show");
+    $("messageInput").focus();
+    resizeInput();
+  });
+});
+
+/* MODALS */
+function showModal(title,message){
+  $("modalTitle").textContent=title;
+  $("modalText").textContent=message;
+  $("modalBg").classList.add("show");
+}
+
+$("modalClose").onclick=()=>{
+  $("modalBg").classList.remove("show");
+};
+
+$("settingsBtn").onclick=()=>{
+  closeSidebar();
+  showModal(
+    "הגדרות",
+    "אפשרויות החשבון, ההתאמה האישית וההגדרות המתקדמות יתווספו בהמשך."
+  );
+};
+
+$("premiumBtn").onclick=()=>{
+  closeSidebar();
+  showModal(
+    "OQYVA PREMIUM ✦",
+    "מערכת המנויים והיכולות המתקדמות נמצאת בתכנון ותתווסף בהמשך."
+  );
+};
+
+/* TEXT INPUT */
+function resizeInput(){
+  const input=$("messageInput");
+  input.style.height="auto";
+  input.style.height=Math.min(input.scrollHeight,120)+"px";
+}
+
+$("messageInput").addEventListener("input",resizeInput);
+
+$("messageInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey){
+    e.preventDefault();
+    $("chatForm").requestSubmit();
+  }
+});
+
+/* VOICE INPUT */
+const SpeechRecognition=
+  window.SpeechRecognition||window.webkitSpeechRecognition;
+
+if(SpeechRecognition){
+  recognition=new SpeechRecognition();
+  recognition.lang="he-IL";
+  recognition.continuous=false;
+  recognition.interimResults=false;
+
+  recognition.onresult=e=>{
+    const spoken=e.results[0][0].transcript;
+    const input=$("messageInput");
+
+    input.value+=(input.value?" ":"")+spoken;
+    resizeInput();
+  };
+
+  recognition.onend=()=>{
+    listening=false;
+    $("micBtn").classList.remove("listening");
+  };
+
+  recognition.onerror=()=>{
+    listening=false;
+    $("micBtn").classList.remove("listening");
+  };
+}
+
+$("micBtn").onclick=()=>{
+  if(!recognition){
+    showModal(
+      "הכתבה קולית",
+      "הדפדפן שלך לא תומך כרגע בהכתבה קולית. אפשר להקליד כרגיל."
+    );
+    return;
+  }
+
+  if(listening){
+    recognition.stop();
+    listening=false;
+    $("micBtn").classList.remove("listening");
+  }else{
+    try{
+      recognition.start();
+      listening=true;
+      $("micBtn").classList.add("listening");
+    }catch(e){}
+  }
+};
+
+/* SEND MESSAGE */
+$("chatForm").onsubmit=async e=>{
+  e.preventDefault();
+
+  const input=$("messageInput");
+  const message=input.value.trim();
+
+  if(!message||busy)return;
+
+  if(!activeId)createChat();
+
+  const c=current();
+
+  const previous=c.messages.slice(-8)
+    .map(m=>
+      (m.role==="user"?"משתמש":"OQYVA")+": "+m.content
+    )
+    .join("\n");
+
+  addMessage("user",message);
+
+  input.value="";
+  resizeInput();
+
+  busy=true;
+  $("sendBtn").disabled=true;
+
+  const typing=document.createElement("div");
+  typing.className="typing";
+  typing.textContent="OQYVA חושבת...";
+  $("messages").appendChild(typing);
+
+  $("chatArea").scrollTop=$("chatArea").scrollHeight;
+
+  try{
+    const full=
+      (previous?"המשך השיחה:\n"+previous+"\n\n":"")+
+      "משתמש: "+message;
+
+    const response=await fetch(API_URL,{
+      method:"POST",
+      headers:{
+        "Content-Type":"application/json"
+      },
+      body:JSON.stringify({
+        user_id:userId,
+        message:full.slice(0,4900),
+        remember:false
+      })
+    });
+
+    if(!response.ok){
+      throw new Error("שגיאת שרת "+response.status);
+    }
+
+    const data=await response.json();
+
+    typing.remove();
+
+    addMessage(
+      "assistant",
+      data.response||"לא התקבלה תשובה מהשרת."
+    );
+
+  }catch(err){
+    typing.remove();
+
+    addMessage(
+      "assistant",
+      "לא הצלחתי להתחבר כרגע ל־OQYVA CORE. "+err.message
+    );
+
+  }finally{
+    busy=false;
+    $("sendBtn").disabled=false;
+    input.focus();
+  }
+};
+
+/* SUGGESTIONS */
+document.querySelectorAll(".suggestion").forEach(btn=>{
+  btn.onclick=()=>{
+    $("messageInput").value=btn.dataset.prompt;
+    $("messageInput").focus();
+    resizeInput();
+  };
+});
+
+/* STARTUP */
+renderHistory();
+render();
+</script>
+
+</body>
+</html>
