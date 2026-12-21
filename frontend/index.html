@@ -384,6 +384,29 @@ border-color:#a855f7;
 }
 .modal .secondary{background:#ffffff0c;border:1px solid var(--border)}
 
+
+/* VOICE CHAT */
+.voice-screen{display:none;position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 42%,#241238 0%,#0b0912 48%,#050409 100%);color:#f7f4ff;flex-direction:column;align-items:center;justify-content:space-between;padding:22px 20px 30px}
+.voice-screen.open{display:flex}.voice-head{width:100%;display:flex;align-items:center;justify-content:space-between}
+.voice-title{font-size:16px;font-weight:700;letter-spacing:1px}.voice-close{width:42px;height:42px;border-radius:14px;border:1px solid #ffffff20;background:#ffffff0b;color:#fff;font-size:20px}
+.voice-center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;min-height:0}
+.voice-orb{width:min(66vw,270px);aspect-ratio:1;position:relative;border-radius:50%;filter:drop-shadow(0 0 35px #9b59d866);transform:scale(var(--orb-scale,1));transition:transform .12s ease-out}
+.voice-orb:before,.voice-orb:after,.orb-core,.orb-smoke{content:"";position:absolute;inset:0;border-radius:50%}
+.voice-orb:before{background:radial-gradient(ellipse at 31% 35%,#fff 0%,#e7e4f5 9%,#aaa4bd55 22%,transparent 39%),radial-gradient(ellipse at 68% 63%,#a855f7 0%,#7435c9 19%,#48216e88 38%,transparent 58%),radial-gradient(ellipse at 48% 48%,#c9b5df 0%,#6f4c91 30%,#140d20 68%);box-shadow:inset -18px -15px 35px #030207,inset 12px 8px 30px #ffffff55,0 0 55px #a855f755;animation:orb-turn 9s linear infinite}
+.voice-orb:after{inset:8%;border:1px solid #e9d8ff55;box-shadow:0 0 28px #c084fc66,inset 0 0 25px #ffffff22;animation:orb-breathe 3.4s ease-in-out infinite}
+.orb-core{inset:18%;background:conic-gradient(from 25deg,transparent,#ffffff99 12%,transparent 27%,#b46af2aa 44%,transparent 63%,#fff8 78%,transparent);filter:blur(13px);mix-blend-mode:screen;animation:orb-turn 6s linear infinite reverse}
+.orb-smoke{inset:-7%;background:radial-gradient(ellipse at 25% 42%,#fff9,transparent 25%),radial-gradient(ellipse at 73% 58%,#a855f799,transparent 31%),radial-gradient(ellipse at 50% 10%,#d9c1f766,transparent 27%);filter:blur(17px);mix-blend-mode:screen;animation:smoke-drift 5s ease-in-out infinite alternate}
+.voice-screen[data-state="listening"] .voice-orb{filter:drop-shadow(0 0 48px #b67affaa)}
+.voice-screen[data-state="speaking"] .voice-orb{filter:drop-shadow(0 0 58px #d4a2ffcc)}
+.voice-status{margin-top:35px;color:#e5d4f7;font-size:15px;text-align:center}
+.voice-caption{margin-top:12px;max-width:520px;min-height:44px;padding:0 12px;color:#a99bb9;font-size:13px;line-height:1.7;text-align:center}
+.voice-controls{display:flex;align-items:center;justify-content:center;gap:16px}
+.voice-mic{width:62px;height:62px;border-radius:22px;border:1px solid #c18af766;background:linear-gradient(145deg,#bd78fa,#7134b6);color:#fff;font-size:24px;box-shadow:0 0 28px #a855f755}
+.voice-mic.off{background:#241b30;border-color:#ffffff30}.voice-hint{font-size:11px;color:#80748e;text-align:center;margin-top:14px}
+@keyframes orb-turn{to{transform:rotate(360deg)}}@keyframes orb-breathe{0%,100%{transform:scale(.96);opacity:.55}50%{transform:scale(1.04);opacity:1}}
+@keyframes smoke-drift{from{transform:translate(-3%,2%) rotate(-12deg) scale(.94)}to{transform:translate(3%,-2%) rotate(14deg) scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.voice-orb:before,.voice-orb:after,.orb-core,.orb-smoke{animation:none}}
+
 /* RESPONSIVE */
 @media(min-width:700px){
   .topbar{padding:0 30px}
@@ -463,6 +486,16 @@ border-color:#a855f7;
   </div>
 
 </main>
+
+
+<section class="voice-screen" id="voiceScreen" data-state="listening" aria-label="צ'אט קולי">
+ <div class="voice-head"><div class="voice-title">OQYVA <span style="color:#c084fc">VOICE</span></div><button class="voice-close" id="voiceClose" aria-label="סגירה">✕</button></div>
+ <div class="voice-center">
+  <div class="voice-orb" id="voiceOrb" aria-hidden="true"><div class="orb-core"></div><div class="orb-smoke"></div></div>
+  <div class="voice-status" id="voiceStatus">מקשיב לך...</div><div class="voice-caption" id="voiceCaption">דבר אל OQYVA בעברית</div>
+ </div>
+ <div><div class="voice-controls"><button class="voice-mic" id="voiceMic" aria-label="השתק או הפעל מיקרופון">🎙</button></div><div class="voice-hint">לחץ על המיקרופון כדי להשתיק או להמשיך לדבר</div></div>
+</section>
 
 <div class="overlay" id="overlay"></div>
 
@@ -717,56 +750,21 @@ $("messageInput").addEventListener("keydown",e=>{
   }
 });
 
-/* VOICE INPUT */
-const SpeechRecognition=
-  window.SpeechRecognition||window.webkitSpeechRecognition;
+/* VOICE CHAT */
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let voiceOpen=false,voiceMuted=false,voiceRecognition=null,voiceStream=null,voiceAudioContext=null,voiceAnalyser=null,voiceAnimationFrame=null;
+function setVoiceState(state,label){$("voiceScreen").dataset.state=state;$("voiceStatus").textContent=label;$("voiceMic").classList.toggle("off",state==="muted");}
+function stopVoiceRecognition(){if(voiceRecognition){try{voiceRecognition.onend=null;voiceRecognition.stop();}catch(e){}voiceRecognition=null;}}
+function stopVoiceAudio(){if(voiceAnimationFrame)cancelAnimationFrame(voiceAnimationFrame);voiceAnimationFrame=null;if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;}if(voiceAudioContext){try{voiceAudioContext.close();}catch(e){}voiceAudioContext=null;}voiceAnalyser=null;$("voiceOrb").style.setProperty("--orb-scale","1");}
+async function startVoiceVisualizer(){try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;voiceAudioContext=new AC();const src=voiceAudioContext.createMediaStreamSource(voiceStream);voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=256;src.connect(voiceAnalyser);const data=new Uint8Array(voiceAnalyser.frequencyBinCount);const tick=()=>{if(!voiceAnalyser)return;voiceAnalyser.getByteFrequencyData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];const level=sum/data.length/255;$("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));voiceAnimationFrame=requestAnimationFrame(tick);};tick();}catch(e){}}
+function startVoiceRecognition(){if(!voiceOpen||voiceMuted||!SpeechRecognition)return;stopVoiceRecognition();voiceRecognition=new SpeechRecognition();voiceRecognition.lang="he-IL";voiceRecognition.continuous=false;voiceRecognition.interimResults=true;voiceRecognition.onresult=async e=>{let finalText="",partial="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else partial+=t;}if(partial)$("voiceCaption").textContent=partial;if(finalText.trim()){stopVoiceRecognition();await sendVoiceMessage(finalText.trim());}};voiceRecognition.onerror=e=>{if(voiceOpen&&(e.error==="not-allowed"||e.error==="service-not-allowed")){setVoiceState("error","אין הרשאה למיקרופון");$("voiceCaption").textContent="בדוק את הרשאות המיקרופון של האתר.";}};voiceRecognition.onend=()=>{voiceRecognition=null;if(voiceOpen&&!voiceMuted&&$("voiceScreen").dataset.state==="listening")setTimeout(()=>{if(voiceOpen&&!voiceMuted&&$("voiceScreen").dataset.state==="listening")startVoiceRecognition();},300);};try{voiceRecognition.start();}catch(e){voiceRecognition=null;}}
+function speakVoiceReply(text){return new Promise(resolve=>{if(!window.speechSynthesis){resolve();return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="he-IL";u.rate=1;const hv=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith("he"));if(hv)u.voice=hv;u.onend=resolve;u.onerror=resolve;setVoiceState("speaking","OQYVA מדברת...");$("voiceCaption").textContent=text;speechSynthesis.speak(u);});}
+async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?"משתמש":"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking","OQYVA חושבת...");busy=true;$("sendBtn").disabled=true;try{const full=(prev?"המשך השיחה:\n"+prev+"\n\n":"")+"משתמש: "+message;const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false})});if(!r.ok)throw Error("שגיאת שרת "+r.status);const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer="לא הצלחתי להתחבר כרגע ל־OQYVA CORE. "+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening","מקשיב לך...");$("voiceCaption").textContent="דבר אל OQYVA בעברית";startVoiceRecognition();}}}
+async function openVoiceChat(){if(!SpeechRecognition){showModal("צ'אט קולי","הדפדפן לא תומך בזיהוי דיבור. נסה לפתוח ב־Chrome.");return;}voiceOpen=true;voiceMuted=false;$("voiceScreen").classList.add("open");$("voiceCaption").textContent="דבר אל OQYVA בעברית";setVoiceState("listening","מקשיב לך...");await startVoiceVisualizer();if(voiceOpen&&!voiceMuted)startVoiceRecognition();}
+function closeVoiceChat(){voiceOpen=false;voiceMuted=true;stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();stopVoiceAudio();$("voiceScreen").classList.remove("open");setVoiceState("idle","מקשיב לך...");}
+$("micBtn").onclick=openVoiceChat;$("voiceClose").onclick=closeVoiceChat;
+$("voiceMic").onclick=()=>{if(!voiceOpen)return;voiceMuted=!voiceMuted;if(voiceMuted){stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();setVoiceState("muted","המיקרופון מושתק");$("voiceCaption").textContent="לחץ שוב כדי להמשיך לדבר";}else{setVoiceState("listening","מקשיב לך...");$("voiceCaption").textContent="דבר אל OQYVA בעברית";startVoiceRecognition();}};
 
-if(SpeechRecognition){
-  recognition=new SpeechRecognition();
-  recognition.lang="he-IL";
-  recognition.continuous=false;
-  recognition.interimResults=false;
-
-  recognition.onresult=e=>{
-    const spoken=e.results[0][0].transcript;
-    const input=$("messageInput");
-
-    input.value+=(input.value?" ":"")+spoken;
-    resizeInput();
-  };
-
-  recognition.onend=()=>{
-    listening=false;
-    $("micBtn").classList.remove("listening");
-  };
-
-  recognition.onerror=()=>{
-    listening=false;
-    $("micBtn").classList.remove("listening");
-  };
-}
-
-$("micBtn").onclick=()=>{
-  if(!recognition){
-    showModal(
-      "הכתבה קולית",
-      "הדפדפן שלך לא תומך כרגע בהכתבה קולית. אפשר להקליד כרגיל."
-    );
-    return;
-  }
-
-  if(listening){
-    recognition.stop();
-    listening=false;
-    $("micBtn").classList.remove("listening");
-  }else{
-    try{
-      recognition.start();
-      listening=true;
-      $("micBtn").classList.add("listening");
-    }catch(e){}
-  }
-};
 
 /* SEND MESSAGE */
 $("chatForm").onsubmit=async e=>{
