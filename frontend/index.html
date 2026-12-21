@@ -881,8 +881,8 @@ $("chatForm").onsubmit=async e=>{
 
   try{
     const full=
-      (previous?"המשך השיחה:\n"+previous+"\n\n":"")+
-      "משתמש: "+message;
+      (previous?tr("continue")+"\n"+previous+"\n\n":"")+
+      tr("user")+": "+message;
 
     const response=await fetch(API_URL,{
       method:"POST",
@@ -892,7 +892,9 @@ $("chatForm").onsubmit=async e=>{
       body:JSON.stringify({
         user_id:userId,
         message:full.slice(0,4900),
-        remember:false,\n        language:currentLanguage\n      })
+        remember:false,
+        language:currentLanguage
+      })
     });
 
     if(!response.ok){
