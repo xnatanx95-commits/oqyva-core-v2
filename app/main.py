@@ -25,7 +25,7 @@ memory = MemoryStore()
 class CoreRequest(BaseModel):
     user_id: str = Field(min_length=1, max_length=80)
     message: str = Field(min_length=1, max_length=5000)
-    remember: bool = False
+    remember: bool = False\n    language: str = Field(default="en", pattern="^(he|en|ar|es|fr|ru|de|pt|hi|zh)$")
 
 
 class CoreResponse(BaseModel):
@@ -50,7 +50,7 @@ def run_core(payload: CoreRequest):
     saved = memory.get(payload.user_id)
 
     try:
-        result = analyze_request(payload.message, saved)
+        result = analyze_request(payload.message, saved, payload.language)
     except Exception as exc:
         raise HTTPException(
             status_code=502,
