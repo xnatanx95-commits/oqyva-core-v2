@@ -25,7 +25,8 @@ memory = MemoryStore()
 class CoreRequest(BaseModel):
     user_id: str = Field(min_length=1, max_length=80)
     message: str = Field(min_length=1, max_length=5000)
-    remember: bool = False\n    language: str = Field(default="en", pattern="^(he|en|ar|es|fr|ru|de|pt|hi|zh)$")
+    remember: bool = False
+    language: str = Field(default="en", pattern="^(he|en|ar|es|fr|ru|de|pt|hi|zh)$")
 
 
 class CoreResponse(BaseModel):
