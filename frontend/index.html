@@ -434,8 +434,8 @@ border-color:#a855f7;
   <section class="chat-area" id="chatArea">
     <div class="welcome" id="welcome">
       <div class="welcome-logo">O</div>
-      <h1>מה ניצור <span>היום?</span></h1>
-      <p>ברוך הבא ל־OQYVA. המקום שבו רעיונות הופכים למציאות.</p>
+      <h1 data-i18n="welcomeTitle">מה ניצור <span>היום?</span></h1>
+      <p data-i18n="welcomeText">ברוך הבא ל־OQYVA. המקום שבו רעיונות הופכים למציאות.</p>
 
       <div class="suggestions">
         <button class="suggestion" data-prompt="עזור לי ליצור רעיון חדש">✦ רעיון חדש</button>
@@ -460,7 +460,7 @@ border-color:#a855f7;
         </div>
       </div>
 
-      <textarea id="messageInput" rows="1" maxlength="5000"
+      <textarea id="messageInput" rows="1" maxlength="5000" data-i18n-placeholder="inputPlaceholder"
         placeholder="שאל את OQYVA משהו..."></textarea>
 
       <button type="button" id="micBtn" aria-label="הכתבה קולית">
@@ -493,14 +493,14 @@ border-color:#a855f7;
     <button class="icon-btn" id="closeMenu">✕</button>
   </div>
 
-  <button class="side-new" id="newChatBtn">＋ שיחה חדשה</button>
+  <button class="side-new" id="newChatBtn" data-i18n="newChat">＋ שיחה חדשה</button>
 
-  <div class="side-label">השיחות האחרונות</div>
+  <div class="side-label" data-i18n="recentChats">השיחות האחרונות</div>
   <div class="history-list" id="historyList"></div>
 
   <div class="side-bottom">
-    <button id="settingsBtn">⚙ הגדרות</button>
-    <button id="premiumBtn">✦ OQYVA Premium</button>
+    <button id="settingsBtn" data-i18n="settings">⚙ הגדרות</button>
+    <button id="premiumBtn" data-i18n="premium">✦ OQYVA Premium</button>
   </div>
 </aside>
 
@@ -508,7 +508,7 @@ border-color:#a855f7;
   <div class="modal">
     <h2 id="modalTitle">הגדרות</h2>
     <p id="modalText">ההגדרות והאפשרויות הנוספות של OQYVA יתווספו בהמשך.</p>
-    <button id="modalClose">סגירה</button>
+    <button id="languageHe" class="secondary" style="display:none">עברית</button><button id="languageEn" class="secondary" style="display:none">English</button><button id="modalClose" data-i18n="close">סגירה</button>
   </div>
 </div>
 
@@ -517,6 +517,29 @@ border-color:#a855f7;
 const API_URL="https://oqyva-core-v2-2.onrender.com/v1/core";
 
 const $=id=>document.getElementById(id);
+const translations={
+he:{newChat:"＋ שיחה חדשה",recentChats:"השיחות האחרונות",settings:"⚙ הגדרות",premium:"✦ OQYVA Premium",welcomeTitle:"מה ניצור <span>היום?</span>",welcomeText:"ברוך הבא ל־OQYVA. המקום שבו רעיונות הופכים למציאות.",inputPlaceholder:"שאל את OQYVA משהו...",close:"סגירה",emptyHistory:"עדיין אין שיחות",settingsTitle:"הגדרות",settingsText:"אפשרויות החשבון, ההתאמה האישית וההגדרות המתקדמות יתווספו בהמשך.",languageTitle:"בחירת שפה",languageText:"בחר את שפת הממשק של OQYVA.",listening:tr("listening"),speakPrompt:tr("speakPrompt"),thinking:tr("thinking"),speaking:tr("speaking"),muted:tr("muted"),unmute:tr("unmute"),micDenied:tr("micDenied"),micHelp:tr("micHelp"),serverError:"שגיאת שרת ",noResponse:tr("noResponse"),connectionError:"לא הצלחתי להתחבר כרגע ל־OQYVA CORE. ",user:"משתמש",continue:"המשך השיחה:",newChatTitle:"שיחה חדשה",premiumText:"מערכת המנויים והיכולות המתקדמות נמצאת בתכנון ותתווסף בהמשך.",voiceTitle:"צ'אט קולי",voiceUnsupported:"הדפדפן לא תומך בזיהוי דיבור. נסה לפתוח ב־Chrome.",voiceHint:"לחץ על המיקרופון כדי להשתיק או להמשיך לדבר"},
+en:{newChat:"＋ New chat",recentChats:"Recent chats",settings:"⚙ Settings",premium:"✦ OQYVA Premium",welcomeTitle:"What shall we <span>create today?</span>",welcomeText:"Welcome to OQYVA. Where ideas become reality.",inputPlaceholder:"Ask OQYVA anything...",close:"Close",emptyHistory:"No chats yet",settingsTitle:"Settings",settingsText:"Account, personalization and advanced settings will be added soon.",languageTitle:"Choose language",languageText:"Choose the OQYVA interface language.",listening:"Listening...",speakPrompt:"Speak to OQYVA",thinking:"OQYVA is thinking...",speaking:"OQYVA is speaking...",muted:"Microphone muted",unmute:"Tap again to continue speaking",micDenied:"Microphone permission denied",micHelp:"Check this website's microphone permissions.",serverError:"Server error ",noResponse:"The server did not return a response.",connectionError:"Could not connect to OQYVA CORE. ",user:"User",continue:"Continue conversation:",newChatTitle:"New chat",premiumText:"Subscriptions and advanced features are planned for a future update.",voiceTitle:"Voice chat",voiceUnsupported:"This browser does not support speech recognition. Try Chrome.",voiceHint:"Tap the microphone to mute or unmute"}
+};
+let currentLanguage=localStorage.getItem("oqyva_language")||((navigator.language||"he").toLowerCase().startsWith("he")?"he":"en");
+function tr(key){return translations[currentLanguage][key]||translations.he[key]||key;}
+function applyLanguage(){
+ const en=currentLanguage==="en";
+ document.documentElement.lang=currentLanguage;
+ document.documentElement.dir=en?"ltr":"rtl";
+ document.querySelectorAll("[data-i18n]").forEach(el=>{const k=el.dataset.i18n;if(translations[currentLanguage][k])el.innerHTML=translations[currentLanguage][k];});
+ document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>el.placeholder=tr(el.dataset.i18nPlaceholder));
+ $("messageInput").style.direction=en?"ltr":"rtl";
+ $("messageInput").style.textAlign=en?"left":"right";
+ $("sidebar").style.left=en?"0":"auto";$("sidebar").style.right=en?"auto":"0";
+ $("sidebar").style.borderLeft=en?"0":"1px solid var(--border)";$("sidebar").style.borderRight=en?"1px solid var(--border)":"0";
+ $("sidebar").style.transform=$("sidebar").classList.contains("open")?"translateX(0)":(en?"translateX(-105%)":"translateX(105%)");
+ document.querySelectorAll(".side-bottom button,.side-new,.history-item,.plus-menu button").forEach(el=>el.style.textAlign=en?"left":"right");
+ $("voiceStatus").textContent=tr("listening");$("voiceCaption").textContent=tr("speakPrompt");document.querySelector(".voice-hint").textContent=tr("voiceHint");
+ renderHistory();
+}
+function chooseLanguage(lang){currentLanguage=lang;localStorage.setItem("oqyva_language",lang);$("languageHe").style.display="none";$("languageEn").style.display="none";$("modalBg").classList.remove("show");applyLanguage();}
+
 
 const storageKey="oqyva_conversations_v1";
 const userKey="oqyva_user_id";
@@ -559,7 +582,7 @@ function save(){
 function createChat(){
   const c={
     id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),
-    title:"שיחה חדשה",
+    title:tr("newChatTitle"),
     messages:[],
     updated:Date.now()
   };
@@ -583,7 +606,7 @@ function addMessage(role,content){
   c.messages.push({role,content});
   c.updated=Date.now();
 
-  if(role==="user"&&c.title==="שיחה חדשה"){
+  if(role==="user"&&c.title===tr("newChatTitle")){
     c.title=content.slice(0,35);
   }
 
@@ -630,7 +653,7 @@ function renderHistory(){
   if(!conversations.length){
     const empty=document.createElement("div");
     empty.className="side-label";
-    empty.textContent="עדיין אין שיחות";
+    empty.textContent=tr("emptyHistory");
     list.appendChild(empty);
     return;
   }
@@ -709,8 +732,8 @@ $("modalClose").onclick=()=>{
 $("settingsBtn").onclick=()=>{
   closeSidebar();
   showModal(
-    "הגדרות",
-    "אפשרויות החשבון, ההתאמה האישית וההגדרות המתקדמות יתווספו בהמשך."
+    tr("settingsTitle"),
+    tr("settingsText")
   );
 };
 
@@ -718,9 +741,12 @@ $("premiumBtn").onclick=()=>{
   closeSidebar();
   showModal(
     "OQYVA PREMIUM ✦",
-    "מערכת המנויים והיכולות המתקדמות נמצאת בתכנון ותתווסף בהמשך."
+    tr("premiumText")
   );
 };
+
+$("languageBtn").onclick=()=>{showModal(tr("languageTitle"),tr("languageText"));$("languageHe").style.display="block";$("languageEn").style.display="block";};
+$("languageHe").onclick=()=>chooseLanguage("he");$("languageEn").onclick=()=>chooseLanguage("en");
 
 /* TEXT INPUT */
 function resizeInput(){
@@ -790,10 +816,10 @@ function setVoiceState(state,label){$("voiceScreen").dataset.state=state;$("voic
 function stopVoiceRecognition(){if(voiceRecognition){try{voiceRecognition.onend=null;voiceRecognition.stop();}catch(e){}voiceRecognition=null;}}
 function stopVoiceAudio(){if(voiceAnimationFrame)cancelAnimationFrame(voiceAnimationFrame);voiceAnimationFrame=null;if(voiceStream){voiceStream.getTracks().forEach(t=>t.stop());voiceStream=null;}if(voiceAudioContext){try{voiceAudioContext.close();}catch(e){}voiceAudioContext=null;}voiceAnalyser=null;$("voiceOrb").style.setProperty("--orb-scale","1");}
 async function startVoiceVisualizer(){try{voiceStream=await navigator.mediaDevices.getUserMedia({audio:true});const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;voiceAudioContext=new AC();const src=voiceAudioContext.createMediaStreamSource(voiceStream);voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=256;src.connect(voiceAnalyser);const data=new Uint8Array(voiceAnalyser.frequencyBinCount);const tick=()=>{if(!voiceAnalyser)return;voiceAnalyser.getByteFrequencyData(data);let sum=0;for(let i=0;i<data.length;i++)sum+=data[i];const level=sum/data.length/255;voiceLevel=level;$("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));voiceAnimationFrame=requestAnimationFrame(tick);};tick();}catch(e){}}
-function startVoiceRecognition(){if(!voiceOpen||voiceMuted||!SpeechRecognition)return;stopVoiceRecognition();voiceRecognition=new SpeechRecognition();voiceRecognition.lang="he-IL";voiceRecognition.continuous=false;voiceRecognition.interimResults=true;voiceRecognition.onresult=async e=>{let finalText="",partial="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else partial+=t;}if(partial)$("voiceCaption").textContent=partial;if(finalText.trim()){stopVoiceRecognition();await sendVoiceMessage(finalText.trim());}};voiceRecognition.onerror=e=>{if(voiceOpen&&(e.error==="not-allowed"||e.error==="service-not-allowed")){setVoiceState("error","אין הרשאה למיקרופון");$("voiceCaption").textContent="בדוק את הרשאות המיקרופון של האתר.";}};voiceRecognition.onend=()=>{voiceRecognition=null;if(voiceOpen&&!voiceMuted&&$("voiceScreen").dataset.state==="listening")setTimeout(()=>{if(voiceOpen&&!voiceMuted&&$("voiceScreen").dataset.state==="listening")startVoiceRecognition();},300);};try{voiceRecognition.start();}catch(e){voiceRecognition=null;}}
+function startVoiceRecognition(){if(!voiceOpen||voiceMuted||!SpeechRecognition)return;stopVoiceRecognition();voiceRecognition=new SpeechRecognition();voiceRecognition.lang=currentLanguage==="en"?"en-US":"he-IL";voiceRecognition.continuous=false;voiceRecognition.interimResults=true;voiceRecognition.onresult=async e=>{let finalText="",partial="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else partial+=t;}if(partial)$("voiceCaption").textContent=partial;if(finalText.trim()){stopVoiceRecognition();await sendVoiceMessage(finalText.trim());}};voiceRecognition.onerror=e=>{if(voiceOpen&&(e.error==="not-allowed"||e.error==="service-not-allowed")){setVoiceState("error","אין הרשאה למיקרופון");$("voiceCaption").textContent="בדוק את הרשאות המיקרופון של האתר.";}};voiceRecognition.onend=()=>{voiceRecognition=null;if(voiceOpen&&!voiceMuted&&$("voiceScreen").dataset.state==="listening")setTimeout(()=>{if(voiceOpen&&!voiceMuted&&$("voiceScreen").dataset.state==="listening")startVoiceRecognition();},300);};try{voiceRecognition.start();}catch(e){voiceRecognition=null;}}
 async function getHebrewSpeechVoice(){let voices=speechSynthesis.getVoices();if(!voices.length){await Promise.race([new Promise(resolve=>speechSynthesis.addEventListener("voiceschanged",resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,1200))]);voices=speechSynthesis.getVoices();}return voices.find(v=>/^he(-|$)/i.test(v.lang))||voices.find(v=>v.lang.toLowerCase().startsWith("he"))||null;}
-function speakVoiceReply(text){return new Promise(async resolve=>{if(!voiceOpen||!window.speechSynthesis){resolve();return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang="he-IL";u.rate=0.96;u.pitch=1;const hv=await getHebrewSpeechVoice();if(hv)u.voice=hv;u.onstart=()=>setVoiceState("speaking","OQYVA מדברת...");u.onboundary=()=>{$("voiceOrb").style.setProperty("--orb-scale","1.12");setTimeout(()=>{$("voiceOrb").style.setProperty("--orb-scale","1");},140);};u.onend=resolve;u.onerror=resolve;$("voiceCaption").textContent=text;setVoiceState("speaking","OQYVA מדברת...");speechSynthesis.speak(u);}catch(e){resolve();}});}
-async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?"משתמש":"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking","OQYVA חושבת...");busy=true;$("sendBtn").disabled=true;try{const full=(prev?"המשך השיחה:\n"+prev+"\n\n":"")+"משתמש: "+message;const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false})});if(!r.ok)throw Error("שגיאת שרת "+r.status);const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer="לא הצלחתי להתחבר כרגע ל־OQYVA CORE. "+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening","מקשיב לך...");$("voiceCaption").textContent="דבר אל OQYVA בעברית";startVoiceRecognition();}}}
+function speakVoiceReply(text){return new Promise(async resolve=>{if(!voiceOpen||!window.speechSynthesis){resolve();return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=currentLanguage==="en"?"en-US":"he-IL";u.rate=0.96;u.pitch=1;const hv=await getHebrewSpeechVoice();if(hv)u.voice=hv;u.onstart=()=>setVoiceState("speaking","OQYVA מדברת...");u.onboundary=()=>{$("voiceOrb").style.setProperty("--orb-scale","1.12");setTimeout(()=>{$("voiceOrb").style.setProperty("--orb-scale","1");},140);};u.onend=resolve;u.onerror=resolve;$("voiceCaption").textContent=text;setVoiceState("speaking","OQYVA מדברת...");speechSynthesis.speak(u);}catch(e){resolve();}});}
+async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?tr("user"):"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking","OQYVA חושבת...");busy=true;$("sendBtn").disabled=true;try{const full=(prev?tr("continue")+":\n"+prev+"\n\n":"")+tr("user")+": "+message;const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false})});if(!r.ok)throw Error("שגיאת שרת "+r.status);const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer=tr("connectionError")+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening","מקשיב לך...");$("voiceCaption").textContent="דבר אל OQYVA בעברית";startVoiceRecognition();}}}
 async function openVoiceChat(){if(!SpeechRecognition){showModal("צ'אט קולי","הדפדפן לא תומך בזיהוי דיבור. נסה לפתוח ב־Chrome.");return;}voiceOpen=true;voiceMuted=false;$("voiceScreen").classList.add("open");initSmokeOrb();$("voiceCaption").textContent="דבר אל OQYVA בעברית";setVoiceState("listening","מקשיב לך...");await startVoiceVisualizer();if(voiceOpen&&!voiceMuted)startVoiceRecognition();}
 function closeVoiceChat(){voiceOpen=false;voiceMuted=true;stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();stopVoiceAudio();stopSmokeOrb();voiceLevel=0;$("voiceScreen").classList.remove("open");setVoiceState("idle","מקשיב לך...");}
 $("micBtn").onclick=openVoiceChat;$("voiceClose").onclick=closeVoiceChat;
@@ -852,7 +878,7 @@ $("chatForm").onsubmit=async e=>{
     });
 
     if(!response.ok){
-      throw new Error("שגיאת שרת "+response.status);
+      throw new Error(tr("serverError")+response.status);
     }
 
     const data=await response.json();
@@ -889,6 +915,7 @@ document.querySelectorAll(".suggestion").forEach(btn=>{
 });
 
 /* STARTUP */
+applyLanguage();
 renderHistory();
 render();
 </script>
