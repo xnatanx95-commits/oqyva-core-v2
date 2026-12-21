@@ -78,7 +78,7 @@ def transcribe_voice(payload: AudioTranscriptionRequest):
         logging.exception("OQYVA voice transcription failed")
         raise HTTPException(
             status_code=502,
-            detail=f"Audio transcription failed: {type(exc).__name__}",
+            detail=f"Audio transcription failed: {str(exc)[:600]}",
         ) from exc
 
     if not text.strip():
