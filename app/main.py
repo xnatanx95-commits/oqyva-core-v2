@@ -1,9 +1,12 @@
+import base64
+import binascii
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional
 from .router import analyze_request
 from .memory import MemoryStore
+from .providers.openai_provider import OpenAIProvider
 
 app = FastAPI(
     title="OQYVA CORE",
@@ -37,6 +40,12 @@ class CoreResponse(BaseModel):
     memory_used: Optional[str] = None
 
 
+class AudioTranscriptionRequest(BaseModel):
+    audio_base64: str = Field(min_length=1, max_length=14_000_000)
+    audio_format: str = Field(pattern="^(webm|mp4|wav|ogg|mp3|m4a|aac|flac)$")
+    language: str = Field(default="he", pattern="^(he|en|ar|es|fr|ru|de|pt|hi|zh)$")
+
+
 @app.get("/health")
 def health():
     return {
@@ -44,6 +53,35 @@ def health():
         "service": "OQYVA CORE",
         "version": "0.2.0"
     }
+
+
+@app.post("/v1/transcribe")
+def transcribe_voice(payload: AudioTranscriptionRequest):
+    try:
+        audio_bytes = base64.b64decode(payload.audio_base64, validate=True)
+    except (binascii.Error, ValueError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid audio data.") from exc
+
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="Audio is empty.")
+    if len(audio_bytes) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Audio file is too large.")
+
+    try:
+        text = OpenAIProvider().transcribe(
+            audio_bytes,
+            payload.audio_format,
+            payload.language,
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Audio transcription failed.",
+        ) from exc
+
+    if not text.strip():
+        raise HTTPException(status_code=422, detail="No speech was detected.")
+    return {"text": text}
 
 
 @app.post("/v1/core", response_model=CoreResponse)
