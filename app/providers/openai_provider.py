@@ -29,3 +29,24 @@ class OpenAIProvider(AIProvider):
         )
 
         return response.choices[0].message.content or ""
+
+    def transcribe(self, audio_bytes: bytes, audio_format: str, language: str) -> str:
+        content_types = {
+            "webm": "audio/webm",
+            "mp4": "audio/mp4",
+            "wav": "audio/wav",
+            "ogg": "audio/ogg",
+            "mp3": "audio/mpeg",
+            "m4a": "audio/mp4",
+            "aac": "audio/aac",
+            "flac": "audio/flac",
+        }
+        if audio_format not in content_types:
+            raise ValueError("Unsupported audio format")
+
+        response = self.client.audio.transcriptions.create(
+            model=os.getenv("OQYVA_STT_MODEL", "openai/whisper-large-v3-turbo"),
+            file=(f"voice.{audio_format}", audio_bytes, content_types[audio_format]),
+            language=language,
+        )
+        return response.text or ""
