@@ -902,37 +902,65 @@ async function startVoiceVisualizer(){
   $("voiceCaption").textContent=tr("micHelp");
  }
 }
+let localTranscriberPromise=null;
+async function getLocalTranscriber(){
+ if(localTranscriberPromise)return localTranscriberPromise;
+ localTranscriberPromise=(async()=>{
+  const {pipeline}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2");
+  const model="Xenova/whisper-tiny";
+  if(navigator.gpu){
+   try{
+    return await pipeline("automatic-speech-recognition",model,{device:"webgpu",dtype:"fp16"});
+   }catch(webgpuError){
+    console.warn("OQYVA local ASR: WebGPU unavailable, using WASM.",webgpuError);
+   }
+  }
+  return await pipeline("automatic-speech-recognition",model,{device:"wasm",dtype:"q8"});
+ })().catch(error=>{
+  localTranscriberPromise=null;
+  throw error;
+ });
+ return localTranscriberPromise;
+}
+function whisperLanguageName(code){
+ return ({he:"hebrew",en:"english",ar:"arabic",es:"spanish",fr:"french",ru:"russian",de:"german",pt:"portuguese",hi:"hindi",zh:"chinese"})[code]||"english";
+}
 async function transcribeVoiceBlob(blob){
  if(!voiceOpen||voiceMuted)return;
  try{
   setVoiceState("thinking",tr("thinking"));
-  $("voiceCaption").textContent=tr("thinking");
-  const audioFormat=blob.type.includes("mp4")?"mp4":blob.type.includes("ogg")?"ogg":"webm";
-  const audioBase64=await new Promise((resolve,reject)=>{
-   const reader=new FileReader();
-   reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");
-   reader.onerror=()=>reject(new Error("Could not read microphone audio."));
-   reader.readAsDataURL(blob);
-  });
-  const response=await fetch(TRANSCRIBE_URL,{
-   method:"POST",
-   headers:{"Content-Type":"application/json"},
-   body:JSON.stringify({audio_base64:audioBase64,audio_format:audioFormat,language:currentLanguage})
-  });
-  if(!response.ok){
-   let detail="HTTP "+response.status;
-   try{const err=await response.json();detail=err.detail||err.message||detail;}catch(e){}
-   throw new Error("שירות התמלול: "+detail);
-  }
-  const result=await response.json();
+  $("voiceCaption").textContent="מכין מנוע קולי מקומי...";
+  const transcriber=await getLocalTranscriber();
   if(!voiceOpen||voiceMuted)return;
-  if(result.text&&result.text.trim())await sendVoiceMessage(result.text.trim());
+  $("voiceCaption").textContent="מזהה את הדיבור שלך...";
+  const audioContext=voiceAudioContext||new (window.AudioContext||window.webkitAudioContext)();
+  const audioBuffer=await audioContext.decodeAudioData(await blob.arrayBuffer());
+  const channels=[];
+  for(let c=0;c<audioBuffer.numberOfChannels;c++)channels.push(audioBuffer.getChannelData(c));
+  let audio;
+  if(channels.length===1)audio=channels[0];
+  else{
+   audio=new Float32Array(audioBuffer.length);
+   for(let i=0;i<audio.length;i++){
+    let sample=0;
+    for(let c=0;c<channels.length;c++)sample+=channels[c][i];
+    audio[i]=sample/channels.length;
+   }
+  }
+  const result=await transcriber(audio,{
+   sampling_rate:audioBuffer.sampleRate,
+   language:whisperLanguageName(currentLanguage),
+   task:"transcribe"
+  });
+  if(!voiceOpen||voiceMuted)return;
+  if(result&&result.text&&result.text.trim())await sendVoiceMessage(result.text.trim());
   else throw new Error("לא זיהיתי דיבור. נסה שוב.");
  }catch(e){
   if(!voiceOpen||voiceMuted)return;
+  console.error("OQYVA local voice recognition failed:",e);
   setVoiceState("error",tr("connectionError"));
-  $("voiceCaption").textContent=e.message||"שגיאה לא ידועה בצ'אט הקולי";
-  setTimeout(()=>{if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecording();}},1400);
+  $("voiceCaption").textContent="מנוע הזיהוי המקומי לא הצליח לפעול: "+(e.message||"שגיאה לא ידועה");
+  setTimeout(()=>{if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecording();}},2200);
  }
 }
 function startVoiceRecording(){
