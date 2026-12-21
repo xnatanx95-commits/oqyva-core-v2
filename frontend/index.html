@@ -831,20 +831,73 @@ function initSmokeOrb(){
 }
 function stopSmokeOrb(){if(orbRenderFrame)cancelAnimationFrame(orbRenderFrame);orbRenderFrame=null;orbGl=null;orbProgram=null;}
 function setVoiceState(state,label){$("voiceScreen").dataset.state=state;$("voiceStatus").textContent=label;$("voiceMic").classList.toggle("off",state==="muted");}
-function stopVoiceRecognition(){if(voiceRecognition){try{voiceRecognition.onend=null;voiceRecognition.stop();}catch(e){}voiceRecognition=null;}}
+let localWhisperPromise=null,voiceRecordingChunks=[],voiceSpeechStarted=false,voiceSilenceSince=0,voiceRecordingStartedAt=0,discardVoiceRecording=false;
+function stopVoiceRecognition(){
+ if(voiceRecognition){try{voiceRecognition.onend=null;voiceRecognition.stop();}catch(e){}voiceRecognition=null;}
+ if(voiceRecorder){discardVoiceRecording=true;try{voiceRecorder.onstop=null;if(voiceRecorder.state!=="inactive")voiceRecorder.stop();}catch(e){}voiceRecorder=null;}
+ voiceRecordingChunks=[];voiceSpeechStarted=false;voiceSilenceSince=0;
+}
+async function getLocalWhisper(){
+ if(!localWhisperPromise){
+  localWhisperPromise=(async()=>{
+   const {pipeline}=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
+   return await pipeline("automatic-speech-recognition","onnx-community/whisper-tiny");
+  })().catch(err=>{localWhisperPromise=null;throw err;});
+ }
+ return localWhisperPromise;
+}
+function voiceLanguageName(){
+ return ({he:"hebrew",en:"english",ar:"arabic",es:"spanish",fr:"french",ru:"russian",de:"german",pt:"portuguese",hi:"hindi",zh:"chinese"})[currentLanguage]||"hebrew";
+}
+async function transcribeVoiceBlob(blob){
+ const model=await getLocalWhisper();
+ if(!voiceAudioContext)throw new Error("Audio engine is unavailable");
+ const decoded=await voiceAudioContext.decodeAudioData(await blob.arrayBuffer());
+ const targetRate=16000,sourceRate=decoded.sampleRate;
+ const length=Math.max(1,Math.floor(decoded.duration*targetRate));
+ const samples=new Float32Array(length);
+ const channels=decoded.numberOfChannels;
+ for(let i=0;i<length;i++){
+  const sourceIndex=i*sourceRate/targetRate,lo=Math.floor(sourceIndex),hi=Math.min(lo+1,decoded.length-1),mix=sourceIndex-lo;
+  let value=0;
+  for(let ch=0;ch<channels;ch++){const data=decoded.getChannelData(ch);value+=(data[lo]*(1-mix)+data[hi]*mix)/channels;}
+  samples[i]=value;
+ }
+ const result=await model(samples,{language:voiceLanguageName(),task:"transcribe"});
+ return (result?.text||"").trim();
+}
 function startVoiceRecognition(){
- if(!voiceOpen||voiceMuted||busy||voiceRecognition)return;
- const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!SpeechRecognition){setVoiceState("error","זיהוי הדיבור אינו נתמך בדפדפן הזה. נסה Chrome.");return;}
- const recognition=new SpeechRecognition();voiceRecognition=recognition;
- recognition.lang=({he:"he-IL",en:"en-US",ar:"ar-SA",es:"es-ES",fr:"fr-FR",ru:"ru-RU",de:"de-DE",pt:"pt-BR",hi:"hi-IN",zh:"zh-CN"})[currentLanguage]||"he-IL";
- recognition.continuous=false;recognition.interimResults=true;recognition.maxAlternatives=1;
- let finalText="";
- recognition.onstart=()=>{if(voiceOpen&&!voiceMuted)setVoiceState("listening",tr("listening"));};
- recognition.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const text=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=text;else interim+=text;}if(interim)$("voiceCaption").textContent=interim;if(finalText.trim()){$("voiceCaption").textContent=finalText.trim();}};
- recognition.onerror=e=>{console.warn("OQYVA speech recognition:",e.error);const messages={"not-allowed":"אין הרשאה למיקרופון. אפשר הרשאה לאתר בהגדרות הדפדפן.","service-not-allowed":"שירות זיהוי הדיבור חסום בדפדפן הזה. פתח את OQYVA ישירות ב-Google Chrome.","network":"זיהוי הדיבור לא הצליח להתחבר לאינטרנט. בדוק חיבור ונסה שוב.","no-speech":"לא זיהיתי דיבור. דבר קרוב למיקרופון ונסה שוב.","audio-capture":"לא נמצא מיקרופון זמין.","language-not-supported":"שפת הזיהוי אינה נתמכת כרגע."};setVoiceState("error",messages[e.error]||("שגיאת זיהוי דיבור: "+e.error));$("voiceCaption").textContent="קוד שגיאה: "+e.error;};
- recognition.onend=()=>{if(voiceRecognition===recognition)voiceRecognition=null;if(finalText.trim()&&voiceOpen&&!voiceMuted&&!busy){sendVoiceMessage(finalText.trim());return;}if(voiceOpen&&!voiceMuted&&!busy){setTimeout(()=>startVoiceRecognition(),700);}};
- try{recognition.start();}catch(e){console.warn("OQYVA recognition start failed:",e);if(voiceRecognition===recognition)voiceRecognition=null;setVoiceState("error","לא ניתן להפעיל זיהוי דיבור.");$("voiceCaption").textContent=String(e);}
+ if(!voiceOpen||voiceMuted||busy||voiceRecorder)return;
+ if(!voiceStream){setVoiceState("error","אין חיבור למיקרופון. אפשר הרשאה ונסה שוב.");return;}
+ if(!window.MediaRecorder){setVoiceState("error","ההקלטה אינה נתמכת בדפדפן הזה.");return;}
+ discardVoiceRecording=false;voiceRecordingChunks=[];voiceSpeechStarted=false;voiceSilenceSince=0;voiceRecordingStartedAt=performance.now();
+ let recorder;
+ try{
+  const mime=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":(MediaRecorder.isTypeSupported("audio/webm")?"audio/webm":"");
+  recorder=new MediaRecorder(voiceStream,mime?{mimeType:mime}:undefined);
+ }catch(e){setVoiceState("error","לא ניתן להתחיל הקלטה במכשיר הזה.");return;}
+ voiceRecorder=recorder;
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)voiceRecordingChunks.push(e.data);};
+ recorder.onerror=e=>{console.warn("OQYVA recorder error",e);setVoiceState("error","ההקלטה נכשלה. נסה שוב.");};
+ recorder.onstop=async()=>{
+  if(voiceRecorder===recorder)voiceRecorder=null;
+  const blob=new Blob(voiceRecordingChunks,{type:recorder.mimeType||"audio/webm"});
+  voiceRecordingChunks=[];
+  if(discardVoiceRecording||!voiceOpen||voiceMuted)return;
+  if(!voiceSpeechStarted||blob.size<1500){if(voiceOpen&&!voiceMuted&&!busy)setTimeout(startVoiceRecognition,250);return;}
+  setVoiceState("thinking","ממיר דיבור לטקסט במכשיר...");
+  $("voiceCaption").textContent="העיבוד מתבצע במכשיר שלך. בהפעלה הראשונה ייתכן שייקח זמן להוריד את המודל.";
+  try{
+   const text=await transcribeVoiceBlob(blob);
+   if(text&&voiceOpen&&!voiceMuted)await sendVoiceMessage(text);
+   else if(voiceOpen&&!voiceMuted&&!busy){$("voiceCaption").textContent="לא זיהיתי דיבור ברור. נסה שוב.";setTimeout(startVoiceRecognition,500);}
+  }catch(err){
+   console.error("Local Whisper transcription failed",err);
+   if(voiceOpen&&!voiceMuted){setVoiceState("error","לא הצלחתי להפעיל זיהוי דיבור מקומי.");$("voiceCaption").textContent=String(err?.message||err).slice(0,180);}
+  }
+ };
+ try{recorder.start(250);setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");}
+ catch(e){voiceRecorder=null;setVoiceState("error","לא ניתן להתחיל הקלטה.");}
 }
 function stopVoiceAudio(){
  stopVoiceRecognition();
@@ -861,7 +914,7 @@ async function startVoiceVisualizer(){
   voiceAudioContext=new AC();if(voiceAudioContext.state==="suspended")await voiceAudioContext.resume();
   const src=voiceAudioContext.createMediaStreamSource(voiceStream);voiceAnalyser=voiceAudioContext.createAnalyser();voiceAnalyser.fftSize=512;src.connect(voiceAnalyser);
   const frequencies=new Uint8Array(voiceAnalyser.frequencyBinCount);
-  const tick=()=>{if(!voiceAnalyser)return;voiceAnalyser.getByteFrequencyData(frequencies);let sum=0;for(let i=0;i<frequencies.length;i++)sum+=frequencies[i];const level=sum/frequencies.length/255;voiceLevel=level;$("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));voiceAnimationFrame=requestAnimationFrame(tick);};tick();
+  const waveform=new Uint8Array(voiceAnalyser.fftSize);const tick=()=>{if(!voiceAnalyser)return;voiceAnalyser.getByteFrequencyData(frequencies);let sum=0;for(let i=0;i<frequencies.length;i++)sum+=frequencies[i];const level=sum/frequencies.length/255;voiceAnalyser.getByteTimeDomainData(waveform);let energy=0;for(let i=0;i<waveform.length;i++){const v=(waveform[i]-128)/128;energy+=v*v;}const rms=Math.sqrt(energy/waveform.length);voiceLevel=level;$("voiceOrb").style.setProperty("--orb-scale",(1+Math.min(level,.22)*.55).toFixed(3));if(voiceRecorder&&voiceRecorder.state==="recording"){const now=performance.now();if(rms>.018){voiceSpeechStarted=true;voiceSilenceSince=0;}else if(voiceSpeechStarted){if(!voiceSilenceSince)voiceSilenceSince=now;if(now-voiceSilenceSince>1250){try{voiceRecorder.stop();}catch(e){}}}if(now-voiceRecordingStartedAt>15000){try{voiceRecorder.stop();}catch(e){}}}voiceAnimationFrame=requestAnimationFrame(tick);};tick();
  }catch(e){setVoiceState("error",tr("micDenied"));$("voiceCaption").textContent=tr("micHelp");}
 }
 async function getHebrewSpeechVoice(){let voices=speechSynthesis.getVoices();if(!voices.length){await Promise.race([new Promise(resolve=>speechSynthesis.addEventListener("voiceschanged",resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,1200))]);voices=speechSynthesis.getVoices();}const prefix=currentLanguage;return voices.find(v=>v.lang.toLowerCase().startsWith(prefix))||null;}
