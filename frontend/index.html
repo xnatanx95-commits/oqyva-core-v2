@@ -826,9 +826,9 @@ function startVoiceRecognition(){
  let finalText="";
  recognition.onstart=()=>{if(voiceOpen&&!voiceMuted)setVoiceState("listening",tr("listening"));};
  recognition.onresult=e=>{let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const text=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=text;else interim+=text;}if(interim)$("voiceCaption").textContent=interim;if(finalText.trim()){$("voiceCaption").textContent=finalText.trim();}};
- recognition.onerror=e=>{console.warn("OQYVA speech recognition:",e.error);if(e.error==="not-allowed"||e.error==="service-not-allowed"){setVoiceState("error",tr("micDenied"));$("voiceCaption").textContent=tr("micHelp");}};
- recognition.onend=()=>{if(voiceRecognition===recognition)voiceRecognition=null;if(finalText.trim()&&voiceOpen&&!voiceMuted&&!busy){sendVoiceMessage(finalText.trim());return;}if(voiceOpen&&!voiceMuted&&!busy){setTimeout(()=>startVoiceRecognition(),250);}};
- try{recognition.start();}catch(e){if(voiceRecognition===recognition)voiceRecognition=null;setVoiceState("error","לא ניתן להפעיל זיהוי דיבור. נסה שוב.");}
+ recognition.onerror=e=>{console.warn("OQYVA speech recognition:",e.error);const messages={"not-allowed":"אין הרשאה למיקרופון. אפשר הרשאה לאתר בהגדרות הדפדפן.","service-not-allowed":"שירות זיהוי הדיבור חסום בדפדפן הזה. פתח את OQYVA ישירות ב-Google Chrome.","network":"זיהוי הדיבור לא הצליח להתחבר לאינטרנט. בדוק חיבור ונסה שוב.","no-speech":"לא זיהיתי דיבור. דבר קרוב למיקרופון ונסה שוב.","audio-capture":"לא נמצא מיקרופון זמין.","language-not-supported":"שפת הזיהוי אינה נתמכת כרגע."};setVoiceState("error",messages[e.error]||("שגיאת זיהוי דיבור: "+e.error));$("voiceCaption").textContent="קוד שגיאה: "+e.error;};
+ recognition.onend=()=>{if(voiceRecognition===recognition)voiceRecognition=null;if(finalText.trim()&&voiceOpen&&!voiceMuted&&!busy){sendVoiceMessage(finalText.trim());return;}if(voiceOpen&&!voiceMuted&&!busy){setTimeout(()=>startVoiceRecognition(),700);}};
+ try{recognition.start();}catch(e){console.warn("OQYVA recognition start failed:",e);if(voiceRecognition===recognition)voiceRecognition=null;setVoiceState("error","לא ניתן להפעיל זיהוי דיבור.");$("voiceCaption").textContent=String(e);}
 }
 function stopVoiceAudio(){
  stopVoiceRecognition();
@@ -874,7 +874,6 @@ $("voiceMic").onclick=async()=>{
  if(!voiceOpen)return;
  voiceMuted=!voiceMuted;
  if(voiceMuted){
-  stopVoiceRecording(true);
   if(window.speechSynthesis)speechSynthesis.cancel();
   stopVoiceAudio();
   setVoiceState("muted",tr("muted"));
