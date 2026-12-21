@@ -11,11 +11,13 @@ Do not invent facts. Ask one focused clarification question only when necessary.
 
 def get_provider():
     import os
-    mode = os.getenv("OQYVA_PROVIDER", "mock").lower()
+    mode = os.getenv("OQYVA_PROVIDER", "openai").lower()
+    if mode == "mock":
+        return MockProvider()
     if mode == "openai":
         from .providers.openai_provider import OpenAIProvider
         return OpenAIProvider()
-    return MockProvider()
+    raise RuntimeError("Unsupported OQYVA_PROVIDER. Use 'openai' or 'mock'.")
 
 
 def analyze_request(message: str, memory: Optional[str] = None, language: str = "en"):
