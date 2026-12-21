@@ -414,7 +414,7 @@ border-color:#a855f7;
 <body>
 
 <header class="topbar">
-  <button class="icon-btn" id="menuBtn" aria-label="תפריט">☰</button>
+  <button class="icon-btn" id="menuBtn" data-i18n-aria="menuAria" aria-label="תפריט">☰</button>
 
   <div class="brand">
     <div class="logo">O</div>
@@ -425,7 +425,7 @@ border-color:#a855f7;
   </div>
 
 <div class="top-actions">
-    <button class="icon-btn" id="newTopBtn" aria-label="שיחה חדשה">＋</button>
+    <button class="icon-btn" id="newTopBtn" data-i18n-aria="newChatAria" aria-label="שיחה חדשה">＋</button>
   </div>
 </header>
 
@@ -451,7 +451,7 @@ border-color:#a855f7;
     <form class="composer" id="chatForm">
 
       <div class="plus-wrap">
-        <button type="button" id="plusBtn" aria-label="אפשרויות">＋</button>
+        <button type="button" id="plusBtn" data-i18n-aria="optionsAria" aria-label="אפשרויות">＋</button>
         <div class="plus-menu" id="plusMenu">
           <button type="button" data-prompt="אני רוצה ליצור תמונה. עזור לי לתכנן אותה." data-prompt-he="אני רוצה ליצור תמונה. עזור לי לתכנן אותה." data-prompt-en="I want to create an image. Help me plan it." data-i18n="createImages">✧ יצירת תמונות</button>
           <button type="button" data-prompt="אני רוצה ליצור סרטון. עזור לי לתכנן אותו." data-prompt-he="אני רוצה ליצור סרטון. עזור לי לתכנן אותו." data-prompt-en="I want to create a video. Help me plan it." data-i18n="createVideos">▶ יצירת סרטונים</button>
@@ -463,11 +463,11 @@ border-color:#a855f7;
       <textarea id="messageInput" rows="1" maxlength="5000" data-i18n-placeholder="inputPlaceholder"
         placeholder="שאל את OQYVA משהו..."></textarea>
 
-      <button type="button" id="micBtn" aria-label="הכתבה קולית">
+      <button type="button" id="micBtn" data-i18n-aria="micAria" aria-label="הכתבה קולית">
         <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5.5 10.5v1a6.5 6.5 0 0 0 13 0v-1"/><path d="M12 18v3.5M9 21.5h6"/></svg>
       </button>
 
-      <button class="send" id="sendBtn" type="submit" aria-label="שליחה">➤</button>
+      <button class="send" id="sendBtn" type="submit" data-i18n-aria="sendAria" aria-label="שליחה">➤</button>
 
     </form>
     <div class="disclaimer">OQYVA AI · CREATE WITHOUT LIMITS</div>
@@ -477,12 +477,12 @@ border-color:#a855f7;
 
 
 <section class="voice-screen" id="voiceScreen" data-state="listening" aria-label="צ'אט קולי">
- <div class="voice-head"><div class="voice-title">OQYVA <span style="color:#c084fc">VOICE</span></div><button class="voice-close" id="voiceClose" aria-label="סגירה">✕</button></div>
+ <div class="voice-head"><div class="voice-title">OQYVA <span style="color:#c084fc">VOICE</span></div><button class="voice-close" id="voiceClose" data-i18n-aria="voiceCloseAria" aria-label="סגירה">✕</button></div>
  <div class="voice-center">
   <div class="voice-orb" id="voiceOrb" aria-hidden="true"><canvas id="voiceOrbCanvas"></canvas></div>
   <div class="voice-status" id="voiceStatus">מקשיב לך...</div><div class="voice-caption" id="voiceCaption">דבר אל OQYVA בעברית</div>
  </div>
- <div><div class="voice-controls"><button class="voice-mic" id="voiceMic" aria-label="השתק או הפעל מיקרופון"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V5a3 3 0 0 0-5.8-1.1"/><path d="M19 10v2a7 7 0 0 1-11.9 4.95"/><path d="M5 10v2a7 7 0 0 0 2.1 4.95"/><path d="M12 19v3m-4 0h8"/></svg></button></div><div class="voice-hint">לחץ על המיקרופון כדי להשתיק או להמשיך לדבר</div></div>
+ <div><div class="voice-controls"><button class="voice-mic" id="voiceMic" data-i18n-aria="voiceMicAria" aria-label="השתק או הפעל מיקרופון"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 2l20 20"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V5a3 3 0 0 0-5.8-1.1"/><path d="M19 10v2a7 7 0 0 1-11.9 4.95"/><path d="M5 10v2a7 7 0 0 0 2.1 4.95"/><path d="M12 19v3m-4 0h8"/></svg></button></div><div class="voice-hint">לחץ על המיקרופון כדי להשתיק או להמשיך לדבר</div></div>
 </section>
 
 <div class="overlay" id="overlay"></div>
@@ -853,7 +853,7 @@ async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId
 async function openVoiceChat(){if(!SpeechRecognition){showModal("צ'אט קולי","הדפדפן לא תומך בזיהוי דיבור. נסה לפתוח ב־Chrome.");return;}voiceOpen=true;voiceMuted=false;$("voiceScreen").classList.add("open");initSmokeOrb();$("voiceCaption").textContent=tr("speakPrompt");setVoiceState("listening",tr("listening"));await startVoiceVisualizer();if(voiceOpen&&!voiceMuted)startVoiceRecognition();}
 function closeVoiceChat(){voiceOpen=false;voiceMuted=true;stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();stopVoiceAudio();stopSmokeOrb();voiceLevel=0;$("voiceScreen").classList.remove("open");setVoiceState("idle",tr("listening"));}
 $("micBtn").onclick=openVoiceChat;$("voiceClose").onclick=closeVoiceChat;
-$("voiceMic").onclick=()=>{if(!voiceOpen)return;voiceMuted=!voiceMuted;if(voiceMuted){stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();setVoiceState("muted",tr("muted"));$("voiceCaption").textContent=tr("unmute");}else{setVoiceState("listening","מקשיב לך...");$("voiceCaption").textContent="דבר אל OQYVA בעברית";startVoiceRecognition();}};
+$("voiceMic").onclick=()=>{if(!voiceOpen)return;voiceMuted=!voiceMuted;if(voiceMuted){stopVoiceRecognition();if(window.speechSynthesis)speechSynthesis.cancel();setVoiceState("muted",tr("muted"));$("voiceCaption").textContent=tr("unmute");}else{setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecognition();}};
 
 
 /* SEND MESSAGE */
