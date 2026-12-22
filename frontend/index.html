@@ -395,6 +395,9 @@ border-color:#a855f7;
 .premium-check{color:#c084fc;font-weight:bold}
 .premium-note{padding:11px 12px;border:1px solid #5d3c79;border-radius:12px;background:#a855f710;color:#bcb0ca;font-size:11px;line-height:1.6}
 .premium-modal .premium-close{background:#ffffff0c;border:1px solid var(--border);color:#e9ddf5}
+.memory-suggestion{align-self:flex-end;width:min(88%,560px);padding:14px 16px;border:1px solid #8050a8;border-radius:16px;background:#21152e;font-size:13px;line-height:1.7}.memory-suggestion strong{color:#d9b4ff}.memory-suggestion-text{margin-top:7px;overflow-wrap:anywhere}.memory-suggestion p{margin:8px 0;color:var(--muted)}
+.memory-suggestion-actions,.memory-entry-actions{display:flex;gap:8px}.memory-suggestion-actions button,.memory-entry-actions button{width:auto;flex:1;padding:9px 12px;margin:0;border-radius:9px;background:#8b45c5;color:white;border:0}.memory-suggestion-actions .secondary,.memory-entry-actions .secondary{background:#ffffff0c;border:1px solid var(--border)}
+.memory-controls{display:grid;gap:12px;padding:12px;background:#ffffff08;border:1px solid var(--border);border-radius:12px;margin-bottom:14px}.memory-controls label{display:flex;align-items:center;gap:9px;font-size:13px}.memory-entry{padding:12px 0;border-bottom:1px solid #ffffff16}.memory-category{font-size:11px;color:#c084fc}.memory-entry-text{font-size:13px;line-height:1.6;margin:6px 0 10px;white-space:pre-wrap;overflow-wrap:anywhere}#modalText{max-height:55dvh;overflow:auto}#modalText>button{margin-top:12px}
 
 
 /* VOICE CHAT */
@@ -519,7 +522,7 @@ border-color:#a855f7;
 <div class="modal-bg" id="modalBg">
   <div class="modal" id="modalCard">
     <h2 id="modalTitle">הגדרות</h2>
-    <p id="modalText">ההגדרות והאפשרויות הנוספות של OQYVA יתווספו בהמשך.</p>
+    <div id="modalText">ההגדרות והאפשרויות הנוספות של OQYVA יתווספו בהמשך.</div>
     <button id="languageHe" class="secondary" style="display:none">עברית</button><button id="languageEn" class="secondary" style="display:none">English</button><button id="modalClose" data-i18n="close">סגירה</button>
   </div>
 </div>
@@ -594,32 +597,18 @@ if(!userId){
   localStorage.setItem(userKey,userId);
 }
 
-// First-version cross-chat memory: explicit opt-in, stored in this browser only.
-const memoryKey = "oqyva_memory_v1_" + userId;
-function rememberFromExplicitCommand(text){
-  const command = text.trim();
-  const match = command.match(/^(?:תזכור(?: לי)?|שמור בזיכרון|תשמור בזיכרון|remember(?: that)?)\s*[:,-]?\s*(.+)$/i);
-  if(match && match[1].trim()){
-    const note = match[1].trim().slice(0,1000);
-    let entries = [];
-    try{ entries = JSON.parse(localStorage.getItem(memoryKey) || "[]"); }catch(e){}
-    if(!Array.isArray(entries)) entries = [];
-    if(!entries.includes(note)) entries.push(note);
-    localStorage.setItem(memoryKey, JSON.stringify(entries.slice(-20)));
-    return true;
-  }
-  if(/^(?:מחק את הזיכרון|שכח את כל הזיכרון|forget all memories|clear memory)$/i.test(command)){
-    localStorage.removeItem(memoryKey);
-    return true;
-  }
-  return false;
-}
-function addSavedMemoryContext(message){
-  let entries = [];
-  try{ entries = JSON.parse(localStorage.getItem(memoryKey) || "[]"); }catch(e){}
-  if(!Array.isArray(entries) || !entries.length) return message;
-  return "User-approved saved memory from previous chats (use only when relevant; current request takes priority):\n" + entries.join("\n") + "\n\nCurrent conversation:\n" + message;
-}
+// OQYVA Memory 2.0: local storage, explicit approval, and optional smart suggestions.
+const memoryKey="oqyva_memory_v1_"+userId;
+function memoryCategory(t){if(/עבודה|עובד|משמרת|work|job/i.test(t))return"work";if(/חלום|מטרה|רוצה בעתיד|goal|dream|future/i.test(t))return"goals";if(/מעדיף|אוהב|לא אוהב|העדפה|prefer|like|dislike/i.test(t))return"preferences";if(/פרויקט|אפליקציה|בונה|project|app|building/i.test(t))return"projects";if(/משחק|תחביב|ספורט|game|hobby|sport/i.test(t))return"hobbies";return"personal";}
+function loadMemory(){let d=null;try{d=JSON.parse(localStorage.getItem(memoryKey)||"null");}catch(e){}if(Array.isArray(d))d={enabled:true,smart:true,entries:d.map((text,i)=>({id:"old"+i,text:String(text),category:memoryCategory(String(text))}))};if(!d||typeof d!=="object")d={enabled:true,smart:true,entries:[]};if(!Array.isArray(d.entries))d.entries=[];d.enabled=d.enabled!==false;d.smart=d.smart!==false;return d;}
+function saveMemory(d){try{localStorage.setItem(memoryKey,JSON.stringify(d));}catch(e){}}
+function rememberFromExplicitCommand(text){const c=text.trim(),m=c.match(/^(?:תזכור(?: לי)?|שמור בזיכרון|תשמור בזיכרון|remember(?: that)?)\s*[:,-]?\s*(.+)$/i),d=loadMemory();if(m&&m[1].trim()){const t=m[1].trim().slice(0,1000);if(!d.entries.some(x=>x.text===t))d.entries.push({id:"m"+Date.now(),text:t,category:memoryCategory(t)});d.entries=d.entries.slice(-30);saveMemory(d);return true;}if(/^(?:מחק את הזיכרון|שכח את כל הזיכרון|forget all memories|clear memory)$/i.test(c)){d.entries=[];saveMemory(d);return true;}return false;}
+function detectMemorySuggestion(text){const d=loadMemory(),t=text.trim();if(!d.enabled||!d.smart||t.length<18||t.length>420||/^(תזכור|שמור בזיכרון|remember|מחק את הזיכרון)/i.test(t))return null;const p=[/אני (?:עובד|גר|לומד|מעדיף|אוהב|לא אוהב)/i,/החלום שלי|המטרה שלי|אני רוצה בעתיד|חשוב לי|אני מתעניין ב/i,/my (?:goal|dream|job|preference) is|i (?:work|live|prefer|love|am building)/i,/in the future i want/i];return p.some(x=>x.test(t))&&!d.entries.some(x=>x.text.toLowerCase()===t.toLowerCase())?t:null;}
+function saveSuggestedMemory(t){const d=loadMemory();if(!d.entries.some(x=>x.text.toLowerCase()===t.toLowerCase()))d.entries.push({id:"m"+Date.now(),text:t.slice(0,1000),category:memoryCategory(t)});d.entries=d.entries.slice(-30);saveMemory(d);}
+function addSavedMemoryContext(message){const d=loadMemory();if(!d.enabled||!d.entries.length)return message;return "User-approved saved memory (use only when relevant; current request takes priority):\\n"+d.entries.map(x=>x.text).join("\\n")+"\\n\\nCurrent conversation:\\n"+message;}
+function showMemorySuggestion(t){const en=currentLanguage==="en",card=document.createElement("div");card.className="memory-suggestion";card.innerHTML='<strong>'+(en?"Smart memory":"זיכרון חכם")+'</strong><div class="memory-suggestion-text"></div><p>'+(en?"This may be useful to remember. Save it?":"נראה שזה פרט שכדאי לזכור. לשמור אותו?")+'</p><div class="memory-suggestion-actions"><button type="button" data-yes>'+(en?"Save":"כן, שמור")+'</button><button type="button" class="secondary" data-no>'+(en?"Not now":"לא עכשיו")+'</button></div>';card.querySelector(".memory-suggestion-text").textContent=t;card.querySelector("[data-yes]").onclick=()=>{saveSuggestedMemory(t);card.remove();};card.querySelector("[data-no]").onclick=()=>card.remove();$("messages").appendChild(card);$("chatArea").scrollTop=$("chatArea").scrollHeight;}
+function openMemoryCenter(){closeSidebar();$("modalCard").classList.remove("premium-modal");$("modalTitle").textContent=currentLanguage==="en"?"Memory center":"מרכז הזיכרון";renderMemoryCenter();$("modalBg").classList.add("show");}
+function renderMemoryCenter(){const d=loadMemory(),en=currentLanguage==="en",names=en?{work:"Work",goals:"Goals",preferences:"Preferences",projects:"Projects",hobbies:"Hobbies",personal:"Personal"}:{work:"עבודה",goals:"מטרות וחלומות",preferences:"העדפות",projects:"פרויקטים",hobbies:"תחביבים",personal:"כללי"};let h='<div class="memory-controls"><label><input id="memOn" type="checkbox" '+(d.enabled?"checked":"")+'> '+(en?"Use saved memories":"השתמש בזיכרונות בשיחות")+'</label><label><input id="memSmart" type="checkbox" '+(d.smart?"checked":"")+'> '+(en?"Suggest important memories":"הצע שמירת פרטים חשובים")+'</label></div>';if(!d.entries.length)h+='<p>'+(en?"No saved memories yet.":"עדיין אין זיכרונות שמורים.")+'</p>';d.entries.forEach(x=>h+='<div class="memory-entry" data-id="'+x.id+'"><span class="memory-category">'+(names[x.category]||names.personal)+'</span><div class="memory-entry-text"></div><div class="memory-entry-actions"><button data-edit="'+x.id+'">'+(en?"Edit":"עריכה")+'</button><button class="secondary" data-del="'+x.id+'">'+(en?"Delete":"מחיקה")+'</button></div></div>');if(d.entries.length)h+='<button id="memAll" class="secondary">'+(en?"Delete all memories":"מחיקת כל הזיכרונות")+'</button>';$("modalText").innerHTML=h;d.entries.forEach(x=>{const el=$("modalText").querySelector('[data-id="'+x.id+'"] .memory-entry-text');if(el)el.textContent=x.text;});$("memOn").onchange=e=>{const m=loadMemory();m.enabled=e.target.checked;saveMemory(m);};$("memSmart").onchange=e=>{const m=loadMemory();m.smart=e.target.checked;saveMemory(m);};$("modalText").querySelectorAll("[data-edit]").forEach(btn=>btn.onclick=()=>{const m=loadMemory(),x=m.entries.find(v=>v.id===btn.dataset.edit),v=prompt(en?"Edit memory":"ערוך זיכרון",x?.text||"");if(v&&v.trim()){x.text=v.trim().slice(0,1000);x.category=memoryCategory(x.text);saveMemory(m);renderMemoryCenter();}});$("modalText").querySelectorAll("[data-del]").forEach(btn=>btn.onclick=()=>{const m=loadMemory();m.entries=m.entries.filter(x=>x.id!==btn.dataset.del);saveMemory(m);renderMemoryCenter();});const all=$("memAll");if(all)all.onclick=()=>{if(confirm(en?"Delete all memories?":"למחוק את כל הזיכרונות?")){const m=loadMemory();m.entries=[];saveMemory(m);renderMemoryCenter();}};}
 
 let conversations=[];
 
@@ -804,7 +793,7 @@ $("modalClose").onclick=()=>{
 $("settingsBtn").onclick=()=>{
   closeSidebar();
   $("modalCard").classList.remove("premium-modal");
-  showModal(tr("settingsTitle"),tr("settingsText"));
+  openMemoryCenter();
 };
 
 $("premiumBtn").onclick=()=>{
@@ -946,7 +935,7 @@ async function startVoiceVisualizer(){
 }
 async function getHebrewSpeechVoice(){let voices=speechSynthesis.getVoices();if(!voices.length){await Promise.race([new Promise(resolve=>speechSynthesis.addEventListener("voiceschanged",resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,1200))]);voices=speechSynthesis.getVoices();}const prefix=currentLanguage;return voices.find(v=>v.lang.toLowerCase().startsWith(prefix))||null;}
 function speakVoiceReply(text){return new Promise(async resolve=>{if(!voiceOpen||!window.speechSynthesis){resolve();return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=({he:"he-IL",en:"en-US",ar:"ar-SA",es:"es-ES",fr:"fr-FR",ru:"ru-RU",de:"de-DE",pt:"pt-BR",hi:"hi-IN",zh:"zh-CN"})[currentLanguage]||"en-US";u.rate=0.96;u.pitch=1;const hv=await getHebrewSpeechVoice();if(hv)u.voice=hv;u.onstart=()=>setVoiceState("speaking",tr("speaking"));u.onboundary=()=>{$("voiceOrb").style.setProperty("--orb-scale","1.12");setTimeout(()=>{$("voiceOrb").style.setProperty("--orb-scale","1");},140);};u.onend=()=>{resolve();};u.onerror=()=>{resolve();};$("voiceCaption").textContent=text;setVoiceState("speaking",tr("speaking"));speechSynthesis.speak(u);}catch(e){resolve();}});}
-async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?tr("user"):"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking",tr("thinking"));busy=true;$("sendBtn").disabled=true;try{const full=(prev?tr("continue")+":\n"+prev+"\n\n":"")+tr("user")+": "+message;rememberFromExplicitCommand(message);const requestMessage=addSavedMemoryContext(full);const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:requestMessage.slice(0,4900),remember:false,language:currentLanguage})});if(!r.ok){let detail="HTTP "+r.status;try{const err=await r.json();detail=err.detail||err.message||detail;}catch(e){}throw Error("OQYVA CORE: "+detail);}const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer=tr("connectionError")+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecognition();}}}
+async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?tr("user"):"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking",tr("thinking"));busy=true;$("sendBtn").disabled=true;try{const full=(prev?tr("continue")+":\n"+prev+"\n\n":"")+tr("user")+": "+message;const memorySuggestion=detectMemorySuggestion(message);rememberFromExplicitCommand(message);const requestMessage=addSavedMemoryContext(full);const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:requestMessage.slice(0,4900),remember:false,language:currentLanguage})});if(!r.ok){let detail="HTTP "+r.status;try{const err=await r.json();detail=err.detail||err.message||detail;}catch(e){}throw Error("OQYVA CORE: "+detail);}const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);if(memorySuggestion)showMemorySuggestion(memorySuggestion);await speakVoiceReply(answer);}catch(err){const answer=tr("connectionError")+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecognition();}}}
 async function openVoiceChat(){
  voiceOpen=true;voiceMuted=false;
  $("voiceScreen").classList.add("open");
@@ -1012,7 +1001,7 @@ $("chatForm").onsubmit=async e=>{
   const timeoutId=setTimeout(()=>controller.abort(),60000);
   try{
     const full=(previous?tr("continue")+"\n"+previous+"\n\n":"")+tr("user")+": "+message;
-    rememberFromExplicitCommand(message);
+    const memorySuggestion=detectMemorySuggestion(message);rememberFromExplicitCommand(message);
     const requestMessage=addSavedMemoryContext(full);
     const response=await fetch(API_URL,{
       method:"POST",
@@ -1040,7 +1029,7 @@ $("chatForm").onsubmit=async e=>{
       throw new Error(tr("noResponse"));
     }
     typing.remove();
-    addMessage("assistant",data.response);
+    addMessage("assistant",data.response);if(memorySuggestion)setTimeout(()=>showMemorySuggestion(memorySuggestion),180);
   }catch(err){
     typing.remove();
     const detail=err.name==="AbortError"
