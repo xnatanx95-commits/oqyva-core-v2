@@ -594,6 +594,33 @@ if(!userId){
   localStorage.setItem(userKey,userId);
 }
 
+// First-version cross-chat memory: explicit opt-in, stored in this browser only.
+const memoryKey = "oqyva_memory_v1_" + userId;
+function rememberFromExplicitCommand(text){
+  const command = text.trim();
+  const match = command.match(/^(?:תזכור(?: לי)?|שמור בזיכרון|תשמור בזיכרון|remember(?: that)?)\s*[:,-]?\s*(.+)$/i);
+  if(match && match[1].trim()){
+    const note = match[1].trim().slice(0,1000);
+    let entries = [];
+    try{ entries = JSON.parse(localStorage.getItem(memoryKey) || "[]"); }catch(e){}
+    if(!Array.isArray(entries)) entries = [];
+    if(!entries.includes(note)) entries.push(note);
+    localStorage.setItem(memoryKey, JSON.stringify(entries.slice(-20)));
+    return true;
+  }
+  if(/^(?:מחק את הזיכרון|שכח את כל הזיכרון|forget all memories|clear memory)$/i.test(command)){
+    localStorage.removeItem(memoryKey);
+    return true;
+  }
+  return false;
+}
+function addSavedMemoryContext(message){
+  let entries = [];
+  try{ entries = JSON.parse(localStorage.getItem(memoryKey) || "[]"); }catch(e){}
+  if(!Array.isArray(entries) || !entries.length) return message;
+  return "User-approved saved memory from previous chats (use only when relevant; current request takes priority):\n" + entries.join("\n") + "\n\nCurrent conversation:\n" + message;
+}
+
 let conversations=[];
 
 try{
@@ -919,7 +946,7 @@ async function startVoiceVisualizer(){
 }
 async function getHebrewSpeechVoice(){let voices=speechSynthesis.getVoices();if(!voices.length){await Promise.race([new Promise(resolve=>speechSynthesis.addEventListener("voiceschanged",resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,1200))]);voices=speechSynthesis.getVoices();}const prefix=currentLanguage;return voices.find(v=>v.lang.toLowerCase().startsWith(prefix))||null;}
 function speakVoiceReply(text){return new Promise(async resolve=>{if(!voiceOpen||!window.speechSynthesis){resolve();return;}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=({he:"he-IL",en:"en-US",ar:"ar-SA",es:"es-ES",fr:"fr-FR",ru:"ru-RU",de:"de-DE",pt:"pt-BR",hi:"hi-IN",zh:"zh-CN"})[currentLanguage]||"en-US";u.rate=0.96;u.pitch=1;const hv=await getHebrewSpeechVoice();if(hv)u.voice=hv;u.onstart=()=>setVoiceState("speaking",tr("speaking"));u.onboundary=()=>{$("voiceOrb").style.setProperty("--orb-scale","1.12");setTimeout(()=>{$("voiceOrb").style.setProperty("--orb-scale","1");},140);};u.onend=()=>{resolve();};u.onerror=()=>{resolve();};$("voiceCaption").textContent=text;setVoiceState("speaking",tr("speaking"));speechSynthesis.speak(u);}catch(e){resolve();}});}
-async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?tr("user"):"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking",tr("thinking"));busy=true;$("sendBtn").disabled=true;try{const full=(prev?tr("continue")+":\n"+prev+"\n\n":"")+tr("user")+": "+message;const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:full.slice(0,4900),remember:false,language:currentLanguage})});if(!r.ok){let detail="HTTP "+r.status;try{const err=await r.json();detail=err.detail||err.message||detail;}catch(e){}throw Error("OQYVA CORE: "+detail);}const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer=tr("connectionError")+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecognition();}}}
+async function sendVoiceMessage(message){if(busy||!voiceOpen)return;if(!activeId)createChat();const c=current();const prev=c.messages.slice(-8).map(m=>(m.role==="user"?tr("user"):"OQYVA")+": "+m.content).join("\n");addMessage("user",message);$("voiceCaption").textContent=message;setVoiceState("thinking",tr("thinking"));busy=true;$("sendBtn").disabled=true;try{const full=(prev?tr("continue")+":\n"+prev+"\n\n":"")+tr("user")+": "+message;rememberFromExplicitCommand(message);const requestMessage=addSavedMemoryContext(full);const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({user_id:userId,message:requestMessage.slice(0,4900),remember:false,language:currentLanguage})});if(!r.ok){let detail="HTTP "+r.status;try{const err=await r.json();detail=err.detail||err.message||detail;}catch(e){}throw Error("OQYVA CORE: "+detail);}const d=await r.json();const answer=d.response||"לא התקבלה תשובה מהשרת.";addMessage("assistant",answer);await speakVoiceReply(answer);}catch(err){const answer=tr("connectionError")+err.message;addMessage("assistant",answer);await speakVoiceReply(answer);}finally{busy=false;$("sendBtn").disabled=false;if(voiceOpen&&!voiceMuted){setVoiceState("listening",tr("listening"));$("voiceCaption").textContent=tr("speakPrompt");startVoiceRecognition();}}}
 async function openVoiceChat(){
  voiceOpen=true;voiceMuted=false;
  $("voiceScreen").classList.add("open");
@@ -985,13 +1012,15 @@ $("chatForm").onsubmit=async e=>{
   const timeoutId=setTimeout(()=>controller.abort(),60000);
   try{
     const full=(previous?tr("continue")+"\n"+previous+"\n\n":"")+tr("user")+": "+message;
+    rememberFromExplicitCommand(message);
+    const requestMessage=addSavedMemoryContext(full);
     const response=await fetch(API_URL,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
       signal:controller.signal,
       body:JSON.stringify({
         user_id:userId,
-        message:full.slice(0,4900),
+        message:requestMessage.slice(0,4900),
         remember:false,
         language:currentLanguage
       })
