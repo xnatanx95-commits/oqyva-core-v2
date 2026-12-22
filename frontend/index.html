@@ -922,8 +922,9 @@ function initSmokeOrb(){
 function stopSmokeOrb(){if(orbRenderFrame)cancelAnimationFrame(orbRenderFrame);orbRenderFrame=null;orbGl=null;orbProgram=null;}
 function setVoiceState(state,label){$("voiceScreen").dataset.state=state;$("voiceStatus").textContent=label;$("voiceMic").classList.toggle("off",state==="muted");}
 function availableSpeechVoices(){if(!window.speechSynthesis)return[];const prefix=(currentLanguage||"he").toLowerCase();return speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(prefix));}
-function openVoicePicker(){
- const voices=availableSpeechVoices(),select=$("voiceChoice"),d=getOqyvaSettings();select.innerHTML="";
+async function openVoicePicker(){
+ let voices=availableSpeechVoices();if(!voices.length&&window.speechSynthesis){await Promise.race([new Promise(resolve=>speechSynthesis.addEventListener("voiceschanged",resolve,{once:true})),new Promise(resolve=>setTimeout(resolve,1000))]);voices=availableSpeechVoices();}
+ const select=$("voiceChoice"),d=getOqyvaSettings();select.innerHTML="";
  voices.forEach(v=>{const o=document.createElement("option");o.value=v.voiceURI;o.textContent=v.name+" · "+v.lang;select.appendChild(o);});
  if(!voices.length){const o=document.createElement("option");o.value="";o.textContent="לא נמצאו קולות מתאימים במכשיר";select.appendChild(o);}
  select.value=d.voiceURI&&voices.some(v=>v.voiceURI===d.voiceURI)?d.voiceURI:(voices[0]?.voiceURI||"");
