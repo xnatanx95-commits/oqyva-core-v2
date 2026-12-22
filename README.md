@@ -55,3 +55,14 @@ Example request:
 
 ## Production blockers — not yet implemented
 Before public launch, OQYVA still needs authentication and authorization, persistent user data with deletion controls, rate limiting, usage metering and budget caps, privacy terms, abuse prevention, monitoring, automated tests, and a verified billing provider. Do not treat this repository as production-ready yet.
+
+
+## Provider switching
+
+The backend supports these provider modes through `OQYVA_PROVIDER`:
+
+- `openai` (default) or `openrouter`: existing OpenRouter adapter; set `OPENROUTER_API_KEY` and `OQYVA_MODEL`.
+- `compatible`: any OpenAI-compatible chat-completions endpoint; set `OQYVA_BASE_URL`, `OQYVA_API_KEY`, and `OQYVA_MODEL`.
+- `mock`: local demo response; no model inference.
+
+For example, a compatible endpoint can be configured on the backend service without changing frontend code. Keep all API keys in backend environment variables. A browser-local model such as WebLLM is not automatically an API endpoint; it needs a separate client-side integration and cannot serve other users from one iPad.
