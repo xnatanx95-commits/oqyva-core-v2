@@ -21,13 +21,23 @@ Quality standards:
 
 def get_provider():
     import os
-    mode = os.getenv("OQYVA_PROVIDER", "openai").lower()
+
+    mode = os.getenv("OQYVA_PROVIDER", "openai").strip().lower()
+
     if mode == "mock":
         return MockProvider()
-    if mode == "openai":
+
+    if mode in {"openai", "openrouter"}:
         from .providers.openai_provider import OpenAIProvider
         return OpenAIProvider()
-    raise RuntimeError("Unsupported OQYVA_PROVIDER. Use 'openai' or 'mock'.")
+
+    if mode == "compatible":
+        from .providers.compatible_provider import CompatibleProvider
+        return CompatibleProvider()
+
+    raise RuntimeError(
+        "Unsupported OQYVA_PROVIDER. Use 'openai', 'openrouter', 'compatible', or 'mock'."
+    )
 
 
 def analyze_request(message: str, memory: Optional[str] = None, language: str = "en"):
@@ -35,8 +45,8 @@ def analyze_request(message: str, memory: Optional[str] = None, language: str = 
     contextual_message = message
     if memory:
         contextual_message = (
-            "User-approved saved context (use only when relevant; current request takes priority):\n"
-            + memory + "\n\nCurrent request:\n" + message
+            "User-approved saved context (use only when relevant; current request takes priority):\\n"
+            + memory + "\\n\\nCurrent request:\\n" + message
         )
 
     language_names = {
@@ -53,7 +63,7 @@ def analyze_request(message: str, memory: Optional[str] = None, language: str = 
     }
     selected_language = language_names.get(language, "English")
     language_prompt = (
-        f"\nThe app interface language is {selected_language}. "
+        f"\\nThe app interface language is {selected_language}. "
         "Use it as the default reply language only when the user's message does not clearly indicate another language. "
         "Follow explicit language requests."
     )
