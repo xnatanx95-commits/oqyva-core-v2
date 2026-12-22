@@ -1030,7 +1030,7 @@ $("chatForm").onsubmit=async e=>{
   try{
     const full=(previous?tr("continue")+"\n"+previous+"\n\n":"")+tr("user")+": "+message;
     const memorySuggestion=detectMemorySuggestion(message);rememberFromExplicitCommand(message);
-    const requestMessage=addSavedMemoryContext(full);
+    const requestMessage=addSavedMemoryContext(full+(()=>{const d=getOqyvaSettings(),e=currentLanguage==='en';const a={balanced:e?'Use a balanced tone.':'ענה בטון מאוזן.',friendly:e?'Use a friendly tone.':'ענה בטון ידידותי.',professional:e?'Use a professional tone.':'ענה בטון מקצועי.',direct:e?'Be concise and direct.':'ענה בקצרה ולעניין.'};const b={short:e?'Keep the answer short.':'שמור על תשובה קצרה.',normal:e?'Use normal detail.':'תן פירוט רגיל.',detailed:e?'Give a detailed answer.':'תן תשובה מפורטת.'};return '\n\n'+(a[d.responseStyle]||a.balanced)+' '+(b[d.responseLength]||b.normal)+(d.profileName?' Name: '+d.profileName:'');})());
     const response=await fetch(API_URL,{
       method:"POST",
       headers:{"Content-Type":"application/json"},
