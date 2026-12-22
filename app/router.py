@@ -45,8 +45,8 @@ def analyze_request(message: str, memory: Optional[str] = None, language: str = 
     contextual_message = message
     if memory:
         contextual_message = (
-            "User-approved saved context (use only when relevant; current request takes priority):\\n"
-            + memory + "\\n\\nCurrent request:\\n" + message
+            "User-approved saved context (use only when relevant; current request takes priority):\n"
+            + memory + "\n\nCurrent request:\n" + message
         )
 
     language_names = {
@@ -63,7 +63,7 @@ def analyze_request(message: str, memory: Optional[str] = None, language: str = 
     }
     selected_language = language_names.get(language, "English")
     language_prompt = (
-        f"\\nThe app interface language is {selected_language}. "
+        f"\nThe app interface language is {selected_language}. "
         "Use it as the default reply language only when the user's message does not clearly indicate another language. "
         "Follow explicit language requests."
     )
