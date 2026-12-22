@@ -221,7 +221,8 @@ border-color:#a855f7;
   direction:rtl;
 }
 .composer textarea::placeholder{color:#777087}
-.composer #micBtn{border:0;background:transparent;color:#c58bff;box-shadow:none;padding:0}
+.composer #micBtn{width:39px;height:39px;flex:0 0 39px;display:grid;place-items:center;padding:0;border:1px solid rgba(168,85,247,.72);border-radius:50%;background:transparent;color:#d8a4ff;box-shadow:0 0 10px rgba(168,85,247,.16),inset 0 0 7px rgba(168,85,247,.06)}
+.composer #micBtn .voice-wave-icon{width:27px;height:27px;display:block;filter:drop-shadow(0 0 3px rgba(190,130,255,.45))}
 .composer .send{
   background:linear-gradient(135deg,#bd78fa,#7535bd);
   color:white;
@@ -510,10 +511,15 @@ border-color:#a855f7;
         placeholder="שאל את OQYVA משהו..."></textarea>
 
       <button type="button" id="micBtn" data-i18n-aria="micAria" aria-label="הכתבה קולית">
-        <svg class="voice-wave-icon" width="25" height="25" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-          <path d="M5 17.5C7.2 17.5 7.2 12.5 9.5 12.5S11.8 21 14 21s2.2-11 4.5-11S20.8 20 23 20s2.2-5 4-5" stroke="url(#oqyvaWaveGradient)" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M5 22C7.2 22 7.2 19 9.5 19S11.8 25 14 25s2.2-7 4.5-7S20.8 24 23 24s2.2-3 4-3" stroke="url(#oqyvaWaveGradient)" stroke-width="1.5" stroke-linecap="round" opacity=".58"/>
-          <defs><linearGradient id="oqyvaWaveGradient" x1="5" y1="10" x2="27" y2="25" gradientUnits="userSpaceOnUse"><stop stop-color="#d8a4ff"/><stop offset="1" stop-color="#8b42d6"/></linearGradient></defs>
+        <svg class="voice-wave-icon" width="27" height="27" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <g stroke="url(#oqyvaWaveGradient)" stroke-width="2.8" stroke-linecap="round">
+            <path d="M6 14v4"/>
+            <path d="M11 10v12"/>
+            <path d="M16 6v20"/>
+            <path d="M21 10v12"/>
+            <path d="M26 14v4"/>
+          </g>
+          <defs><linearGradient id="oqyvaWaveGradient" x1="6" y1="6" x2="26" y2="26" gradientUnits="userSpaceOnUse"><stop stop-color="#dfb5ff"/><stop offset=".55" stop-color="#b66af2"/><stop offset="1" stop-color="#8439cf"/></linearGradient></defs>
         </svg>
       </button>
 
