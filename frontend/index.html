@@ -612,7 +612,8 @@ function applyLanguage(){
  $("voiceStatus").textContent=tr("listening");$("voiceCaption").textContent=tr("speakPrompt");document.querySelector(".voice-hint").textContent=tr("voiceHint");
  renderHistory();
 }
-function chooseLanguage(lang){currentLanguage=lang;localStorage.setItem("oqyva_language",lang);$("languageHe").style.display="none";$("languageEn").style.display="none";$("modalBg").classList.remove("show");applyLanguage();}
+function clearLanguageOptions(){document.querySelectorAll(".extra-language").forEach(b=>b.remove());$("languageHe").style.display="none";$("languageEn").style.display="none";}
+function chooseLanguage(lang){currentLanguage=lang;localStorage.setItem("oqyva_language",lang);clearLanguageOptions();$("modalBg").classList.remove("show");$("modalBg").classList.remove("settings-open");applyLanguage();}
 
 
 const storageKey="oqyva_conversations_v1";
@@ -644,7 +645,7 @@ function openMemoryCenter(){closeSidebar();$("modalCard").classList.remove("prem
 const settingsKey="oqyva_settings_v1";
 function getOqyvaSettings(){try{return{profileName:"",responseStyle:"balanced",responseLength:"normal",voiceRate:0.96,...JSON.parse(localStorage.getItem(settingsKey)||"{}")};}catch(e){return{profileName:"",responseStyle:"balanced",responseLength:"normal",voiceRate:0.96};}}
 function saveOqyvaSettings(p){localStorage.setItem(settingsKey,JSON.stringify({...getOqyvaSettings(),...p}));}
-function openSettings(){closeSidebar();$("modalCard").classList.remove("premium-modal");$("modalCard").classList.add("settings-modal");$("modalBg").classList.add("settings-open");renderSettingsHome();$("modalBg").classList.add("show");}
+function openSettings(){closeSidebar();clearLanguageOptions();$("modalCard").classList.remove("premium-modal");$("modalCard").classList.add("settings-modal");$("modalBg").classList.add("settings-open");renderSettingsHome();$("modalBg").classList.add("show");}
 function settingsPage(title,html){$("modalTitle").textContent=title;$("modalText").innerHTML='<button class="settings-action settings-back" id="settingsBack">‹ '+(currentLanguage==="en"?"Settings":"חזרה להגדרות")+'</button>'+html;$("settingsBack").onclick=renderSettingsHome;}
 function renderSettingsHome(){const en=currentLanguage==="en";const rows=[["♙",en?"Profile":"פרופיל",en?"Display name":"שם לתצוגה","profile"],["✧",en?"Personalization":"התאמה אישית",en?"Language and appearance":"שפה ועיצוב","personal"],["◈",en?"Memory":"זיכרון",en?"Manage saved memories":"ניהול הזיכרונות","memory"],["✦",en?"Response style":"סגנון תשובות",en?"Tone and answer length":"טון ואורך התשובות","behavior"],["♫",en?"Voice":"קול",en?"Speech speed":"מהירות דיבור","voice"],["♧",en?"Privacy":"פרטיות",en?"Manage local data":"ניהול מידע מקומי","privacy"],["♧",en?"Notifications":"התראות",en?"Browser permissions":"הרשאות דפדפן","notifications"],["ⓘ",en?"About OQYVA":"על OQYVA",en?"App information":"מידע על האפליקציה","about"]];$("modalTitle").textContent=en?"Settings":"הגדרות";$("modalText").innerHTML='<div class="settings-status"><b>OQYVA AI</b><br>'+(en?"Your space. Your settings.":"המרחב שלך. ההגדרות שלך.")+'</div><div class="settings-grid">'+rows.map(x=>'<button class="settings-item" data-page="'+x[3]+'"><span class="settings-icon">'+x[0]+'</span><span class="settings-copy"><span class="settings-item-title">'+x[1]+'</span><span class="settings-desc">'+x[2]+'</span></span><span>‹</span></button>').join("")+'</div><p style="text-align:center;color:var(--muted);font-size:10px">OQYVA AI · Version 1.0</p>';$("modalText").querySelectorAll("[data-page]").forEach(b=>b.onclick=()=>openSettingsPage(b.dataset.page));}
 function openSettingsPage(p){const en=currentLanguage==="en",d=getOqyvaSettings(),t=(a,b)=>en?a:b;
