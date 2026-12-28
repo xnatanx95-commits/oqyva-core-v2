@@ -111,6 +111,9 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
 
+class EmailRequest(BaseModel):
+    email: EmailStr
+
 class TokenRequest(BaseModel):
     token: str = Field(min_length=20, max_length=200)
 
@@ -187,7 +190,7 @@ def me(user: User = Depends(current_user)):
             "email_verified": user.email_verified}
 
 @router.post("/forgot-password")
-def forgot_password(payload: LoginRequest, session: Session = Depends(db_session)):
+def forgot_password(payload: EmailRequest, session: Session = Depends(db_session)):
     require_config()
     email = str(payload.email).strip().lower()
     user = session.scalar(select(User).where(User.email == email))
