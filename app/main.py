@@ -8,6 +8,7 @@ from typing import Optional
 from .router import analyze_request
 from .memory import MemoryStore
 from .providers.openai_provider import OpenAIProvider
+from .auth import router as auth_router
 
 app = FastAPI(
     title="OQYVA CORE",
@@ -24,6 +25,7 @@ app.add_middleware(
 )
 
 memory = MemoryStore()
+app.include_router(auth_router)
 
 
 class CoreRequest(BaseModel):
