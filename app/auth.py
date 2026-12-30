@@ -14,7 +14,15 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sess
 
 router = APIRouter(prefix="/v1/auth", tags=["authentication"])
 password_hash = PasswordHash.recommended()
-DATABASE_URL = os.getenv("DATABASE_URL", "").replace("postgres://", "postgresql+psycopg://", 1)
+def normalize_database_url(value: str) -> str:
+    value = value.strip()
+    if value.startswith("postgres://"):
+        return "postgresql+psycopg://" + value[len("postgres://"):]
+    if value.startswith("postgresql://"):
+        return "postgresql+psycopg://" + value[len("postgresql://"):]
+    return value
+
+DATABASE_URL = normalize_database_url(os.getenv("DATABASE_URL", ""))
 JWT_SECRET = os.getenv("OQYVA_AUTH_SECRET", "")
 JWT_ISSUER = "oqyva-core"
 ACCESS_MINUTES = 30
