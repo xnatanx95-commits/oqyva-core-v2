@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import os
 import secrets
 import smtplib
@@ -11,6 +12,8 @@ from pydantic import BaseModel, EmailStr, Field
 from pwdlib import PasswordHash
 from sqlalchemy import Boolean, DateTime, String, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/v1/auth", tags=["authentication"])
 password_hash = PasswordHash.recommended()
@@ -188,6 +191,8 @@ def google_login(payload: GoogleLoginRequest, session: Session = Depends(db_sess
             payload.credential, google_requests.Request(), audience=client_id
         )
     except Exception as exc:
+        # Log the verification failure server-side without ever logging the Google credential.
+        logger.exception("Google ID token verification failed (%s)", type(exc).__name__)
         raise HTTPException(status_code=401, detail="Google sign-in token is invalid or expired.") from exc
 
     email = str(claims.get("email", "")).strip().lower()
