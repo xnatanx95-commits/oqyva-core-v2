@@ -142,6 +142,26 @@ def current_user(authorization: str | None = Header(default=None), session: Sess
         raise HTTPException(status_code=401, detail="Account not found.")
     return user
 
+@router.get("/status")
+def auth_status():
+    database_configured = bool(DATABASE_URL and engine is not None)
+    database_connected = False
+    if database_configured:
+        try:
+            from sqlalchemy import text
+            with engine.connect() as connection:
+                connection.execute(text("SELECT 1"))
+            database_connected = True
+        except Exception:
+            database_connected = False
+    email_configured = all(os.getenv(name) for name in ("SMTP_HOST", "SMTP_USERNAME", "SMTP_PASSWORD", "SMTP_FROM"))
+    return {
+        "database_configured": database_configured,
+        "database_connected": database_connected,
+        "email_configured": email_configured,
+        "auth_secret_configured": bool(JWT_SECRET),
+    }
+
 @router.on_event("startup")
 def initialize_auth_tables():
     if engine is not None:
