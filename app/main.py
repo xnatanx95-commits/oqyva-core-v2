@@ -1,14 +1,14 @@
 import base64
 import binascii
 import logging
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional
 from .router import analyze_request
 from .memory import MemoryStore
 from .providers.openai_provider import OpenAIProvider
-from .auth import router as auth_router
+from .auth import router as auth_router, current_user, User
 
 app = FastAPI(
     title="OQYVA CORE",
@@ -29,7 +29,6 @@ app.include_router(auth_router)
 
 
 class CoreRequest(BaseModel):
-    user_id: str = Field(min_length=1, max_length=80)
     message: str = Field(min_length=1, max_length=5000)
     remember: bool = False
     language: str = Field(default="en", pattern="^(he|en|ar|es|fr|ru|de|pt|hi|zh)$")
@@ -89,8 +88,8 @@ def transcribe_voice(payload: AudioTranscriptionRequest):
 
 
 @app.post("/v1/core", response_model=CoreResponse)
-def run_core(payload: CoreRequest):
-    saved = memory.get(payload.user_id)
+def run_core(payload: CoreRequest, user: User = Depends(current_user)):
+    saved = memory.get(user.id)
 
     try:
         result = analyze_request(payload.message, saved, payload.language)
@@ -104,6 +103,6 @@ def run_core(payload: CoreRequest):
         ) from exc
 
     if payload.remember:
-        memory.save(payload.user_id, payload.message)
+        memory.save(user.id, payload.message)
 
     return CoreResponse(**result, memory_used=saved)
