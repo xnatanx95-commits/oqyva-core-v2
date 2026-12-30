@@ -1143,11 +1143,10 @@ $("chatForm").onsubmit=async e=>{
     const requestMessage=addSavedMemoryContext(full+(()=>{const d=getOqyvaSettings(),e=currentLanguage==='en';const a={balanced:e?'Use a balanced tone.':'ענה בטון מאוזן.',friendly:e?'Use a friendly tone.':'ענה בטון ידידותי.',professional:e?'Use a professional tone.':'ענה בטון מקצועי.',direct:e?'Be concise and direct.':'ענה בקצרה ולעניין.'};const b={short:e?'Keep the answer short.':'שמור על תשובה קצרה.',normal:e?'Use normal detail.':'תן פירוט רגיל.',detailed:e?'Give a detailed answer.':'תן תשובה מפורטת.'};return '\n\n'+(a[d.responseStyle]||a.balanced)+' '+(b[d.responseLength]||b.normal)+(d.profileName?' Name: '+d.profileName:'');})());
     const response=await fetch(API_URL,{
       method:"POST",
-      headers:{"Content-Type":"application/json"},
+      headers:{"Content-Type":"application/json",...(authToken?{Authorization:"Bearer "+authToken}:{})},
       signal:controller.signal,
       body:JSON.stringify({
-        user_id:userId,
-        message:requestMessage.slice(0,4900),
+                message:requestMessage.slice(0,4900),
         remember:false,
         language:currentLanguage
       })
