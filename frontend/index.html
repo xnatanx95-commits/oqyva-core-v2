@@ -588,12 +588,12 @@ border-color:#a855f7;
 
 <script>
 /* CORE CONNECTION */
-const API_URL="https://oqyva-core-v2-2.onrender.com/v1/core";
-const AUTH_API_URL="https://oqyva-core-v2-2.onrender.com/v1/auth";
+const API_URL="https://oqyva-core-v2.onrender.com/v1/core";
+const AUTH_API_URL="https://oqyva-core-v2.onrender.com/v1/auth";
 const authTokenKey="oqyva_access_token";
 let authToken=localStorage.getItem(authTokenKey)||"";
 let accountUser=null;
-const TRANSCRIBE_URL="https://oqyva-core-v2-2.onrender.com/v1/transcribe";
+const TRANSCRIBE_URL="https://oqyva-core-v2.onrender.com/v1/transcribe";
 
 const $=id=>document.getElementById(id);
 const translations={
@@ -693,8 +693,33 @@ function renderAccountPage(message=""){
   $("accountLogout").onclick=()=>{authToken="";accountUser=null;localStorage.removeItem(authTokenKey);renderAccountPage(t("You have signed out.","התנתקת מהחשבון."));};
   return;
  }
- settingsPage(t("Account","חשבון אישי"),'<p class="settings-note">'+t("Create an OQYVA account or sign in to continue using chat.","צור חשבון OQYVA או התחבר כדי להמשיך להשתמש בצ׳אט.")+'</p><div class="settings-field"><label>'+t("Email","כתובת אימייל")+'</label><input id="accountEmail" type="email" autocomplete="email" placeholder="name@example.com"></div><div class="settings-field"><label>'+t("Password (at least 10 characters)","סיסמה (לפחות 10 תווים)")+'</label><input id="accountPassword" type="password" minlength="10" autocomplete="current-password"></div><div id="accountNameWrap" class="settings-field"><label>'+t("Display name","שם לתצוגה")+'</label><input id="accountName" maxlength="80" autocomplete="name"></div><p id="accountMessage" class="settings-note">'+escapeHtml(message)+'</p><button class="settings-action primary" id="accountLogin">'+t("Sign in","התחברות")+'</button><button class="settings-action" id="accountRegister">'+t("Create account","יצירת חשבון")+'</button>');
+ settingsPage(t("Account","חשבון אישי"),'<p class="settings-note">'+t("Create an OQYVA account or sign in to continue using chat.","צור חשבון OQYVA או התחבר כדי להמשיך להשתמש בצ׳אט.")+'</p><div class="settings-field"><label>'+t("Email","כתובת אימייל")+'</label><input id="accountEmail" type="email" autocomplete="email" placeholder="name@example.com"></div><div class="settings-field"><label>'+t("Password (at least 10 characters)","סיסמה (לפחות 10 תווים)")+'</label><input id="accountPassword" type="password" minlength="10" autocomplete="current-password"></div><div id="accountNameWrap" class="settings-field"><label>'+t("Display name","שם לתצוגה")+'</label><input id="accountName" maxlength="80" autocomplete="name"></div><p id="accountMessage" class="settings-note">'+escapeHtml(message)+'</p><button class="settings-action primary" id="accountLogin">'+t("Sign in","התחברות")+'</button><div id="googleSignInButton" style="display:flex;justify-content:center;margin:16px 0"></div><button class="settings-action" id="accountRegister">'+t("Create account","יצירת חשבון")+'</button>');
  const email=$("accountEmail"),password=$("accountPassword"),name=$("accountName"),status=$("accountMessage");
+ async function setupGoogleSignIn(){
+  const host=$("googleSignInButton");
+  if(!host)return;
+  try{
+   const configResponse=await fetch(AUTH_API_URL+"/google/config");
+   if(!configResponse.ok)throw new Error("Google sign-in is not configured yet.");
+   const config=await configResponse.json();
+   if(!window.google?.accounts?.id)await new Promise((resolve,reject)=>{
+    const script=document.createElement("script");script.src="https://accounts.google.com/gsi/client";script.async=true;script.defer=true;
+    script.onload=resolve;script.onerror=()=>reject(new Error("Could not load Google sign-in."));
+    document.head.appendChild(script);
+   });
+   window.google.accounts.id.initialize({client_id:config.client_id,callback:async response=>{
+    try{
+     const result=await authRequest("/google",{credential:response.credential});
+     authToken=result.access_token;accountUser=result.user;localStorage.setItem(authTokenKey,authToken);
+     userId=accountUser.id;localStorage.setItem(userKey,userId);
+     renderAccountPage(t("Signed in successfully with Google.","התחברת בהצלחה באמצעות Google."));
+    }catch(error){const target=$("accountMessage");if(target)target.textContent=error.message;}
+   }});
+   window.google.accounts.id.renderButton(host,{theme:"filled_black",size:"large",shape:"pill",text:"continue_with",width:280});
+  }catch(error){const target=$("accountMessage");if(target)target.textContent=error.message;}
+ }
+ setupGoogleSignIn();
+
  $("accountRegister").onclick=async()=>{
   if(password.value.length<10){status.textContent=t("Password must contain at least 10 characters.","הסיסמה חייבת להכיל לפחות 10 תווים.");return;}
   try{const d=await authRequest("/register",{email:email.value.trim(),password:password.value,display_name:name.value.trim()});status.textContent=d.message||t("Check your email to verify your account.","בדוק את האימייל כדי לאמת את החשבון.");}
