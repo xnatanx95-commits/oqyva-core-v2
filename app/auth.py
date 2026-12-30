@@ -110,6 +110,10 @@ def issue_email_token(session: Session, user: User, purpose: str, subject: str, 
         session.commit()
         raise
 
+class GoogleLoginRequest(BaseModel):
+    credential: str = Field(min_length=20, max_length=10000)
+
+
 class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(min_length=10, max_length=128)
@@ -161,6 +165,57 @@ def auth_status():
         "email_configured": email_configured,
         "auth_secret_configured": bool(JWT_SECRET),
     }
+
+
+@router.get("/google/config")
+def google_config():
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    if not client_id:
+        raise HTTPException(status_code=503, detail="Google sign-in is not configured yet.")
+    return {"client_id": client_id}
+
+
+@router.post("/google")
+def google_login(payload: GoogleLoginRequest, session: Session = Depends(db_session)):
+    require_config()
+    client_id = os.getenv("GOOGLE_CLIENT_ID", "").strip()
+    if not client_id:
+        raise HTTPException(status_code=503, detail="Google sign-in is not configured yet.")
+    try:
+        from google.oauth2 import id_token
+        from google.auth.transport import requests as google_requests
+        claims = id_token.verify_oauth2_token(
+            payload.credential, google_requests.Request(), audience=client_id
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=401, detail="Google sign-in token is invalid or expired.") from exc
+
+    email = str(claims.get("email", "")).strip().lower()
+    if not email or claims.get("email_verified") is not True:
+        raise HTTPException(status_code=401, detail="Google did not verify this email address.")
+
+    user = session.scalar(select(User).where(User.email == email))
+    if user is None:
+        user = User(
+            id=secrets.token_hex(16),
+            email=email,
+            password_hash=password_hash.hash(new_token()),
+            display_name=str(claims.get("name", "")).strip()[:80],
+            email_verified=True,
+        )
+        session.add(user)
+    else:
+        user.email_verified = True
+        if not user.display_name:
+            user.display_name = str(claims.get("name", "")).strip()[:80]
+    session.commit()
+    return {
+        "access_token": access_token(user),
+        "token_type": "bearer",
+        "expires_in": ACCESS_MINUTES * 60,
+        "user": {"id": user.id, "email": user.email, "display_name": user.display_name},
+    }
+
 
 @router.on_event("startup")
 def initialize_auth_tables():
