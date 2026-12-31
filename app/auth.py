@@ -11,6 +11,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel, EmailStr, Field
 from pwdlib import PasswordHash
 from sqlalchemy import Boolean, DateTime, String, create_engine, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 logger = logging.getLogger(__name__)
@@ -237,9 +238,29 @@ def register(payload: RegisterRequest, session: Session = Depends(db_session)):
                 password_hash=password_hash.hash(payload.password),
                 display_name=payload.display_name.strip())
     session.add(user)
-    session.commit()
-    issue_email_token(session, user, "verify", "אימות כתובת האימייל שלך ב־OQYVA",
-                      "ברוך הבא ל־OQYVA. כדי להפעיל את החשבון, אמת את כתובת האימייל שלך.")
+    try:
+        session.commit()
+    except IntegrityError:
+        session.rollback()
+        if session.scalar(select(User).where(User.email == email)):
+            raise HTTPException(status_code=409, detail="An account with this email already exists.")
+        raise
+
+    try:
+        issue_email_token(session, user, "verify", "אימות כתובת האימייל שלך ב־OQYVA",
+                          "ברוך הבא ל־OQYVA. כדי להפעיל את החשבון, אמת את כתובת האימייל שלך.")
+    except Exception as exc:
+        # Do not leave an unusable, unverified account when email delivery fails.
+        session.rollback()
+        existing_user = session.get(User, user.id)
+        if existing_user is not None:
+            session.delete(existing_user)
+            session.commit()
+        if isinstance(exc, HTTPException):
+            raise
+        logger.exception("Registration verification email delivery failed (%s)", type(exc).__name__)
+        raise HTTPException(status_code=503, detail="We couldn't send the verification email. Please try again later.") from exc
+
     return {"status": "verification_sent", "message": "Check your email to verify your account."}
 
 @router.post("/verify-email")
