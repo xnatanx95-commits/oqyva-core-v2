@@ -593,6 +593,7 @@ const AUTH_API_URL="https://oqyva-core-v2.onrender.com/v1/auth";
 const authTokenKey="oqyva_access_token";
 let authToken=localStorage.getItem(authTokenKey)||"";
 let accountUser=null;
+let loginGateActive=false;
 const TRANSCRIBE_URL="https://oqyva-core-v2.onrender.com/v1/transcribe";
 
 const $=id=>document.getElementById(id);
@@ -690,7 +691,7 @@ function renderAccountPage(message=""){
  const en=currentLanguage==="en",t=(a,b)=>en?a:b;
  if(authToken&&accountUser){
   settingsPage(t("Account","חשבון אישי"),'<div class="settings-status"><b>'+escapeHtml(accountUser.display_name||accountUser.email)+'</b><br>'+escapeHtml(accountUser.email)+'</div><button class="settings-action danger" id="accountLogout">'+t("Sign out","התנתקות")+'</button>'+ (message?'<p class="settings-note">'+escapeHtml(message)+'</p>':""));
-  $("accountLogout").onclick=()=>{authToken="";accountUser=null;localStorage.removeItem(authTokenKey);renderAccountPage(t("You have signed out.","התנתקת מהחשבון."));};
+  $("accountLogout").onclick=()=>{authToken="";accountUser=null;localStorage.removeItem(authTokenKey);loginGateActive=true;openSettings();openSettingsPage("profile");};
   return;
  }
  settingsPage(t("Account","חשבון אישי"),'<p class="settings-note">'+t("Create an OQYVA account or sign in to continue using chat.","צור חשבון OQYVA או התחבר כדי להמשיך להשתמש בצ׳אט.")+'</p><div class="settings-field"><label>'+t("Email","כתובת אימייל")+'</label><input id="accountEmail" type="email" autocomplete="email" placeholder="name@example.com"></div><div class="settings-field"><label>'+t("Password (at least 10 characters)","סיסמה (לפחות 10 תווים)")+'</label><input id="accountPassword" type="password" minlength="10" autocomplete="current-password"></div><div id="accountNameWrap" class="settings-field"><label>'+t("Display name","שם לתצוגה")+'</label><input id="accountName" maxlength="80" autocomplete="name"></div><p id="accountMessage" class="settings-note">'+escapeHtml(message)+'</p><button class="settings-action primary" id="accountLogin">'+t("Sign in","התחברות")+'</button><div id="googleSignInButton" style="display:flex;justify-content:center;margin:16px 0"></div><button class="settings-action" id="accountRegister">'+t("Create account","יצירת חשבון")+'</button>');
@@ -712,7 +713,7 @@ function renderAccountPage(message=""){
      const result=await authRequest("/google",{credential:response.credential});
      authToken=result.access_token;accountUser=result.user;localStorage.setItem(authTokenKey,authToken);
      userId=accountUser.id;localStorage.setItem(userKey,userId);
-     renderAccountPage(t("Signed in successfully with Google.","התחברת בהצלחה באמצעות Google."));
+     loginGateActive=false;$("modalClose").click();
     }catch(error){const target=$("accountMessage");if(target)target.textContent=error.message;}
    }});
    window.google.accounts.id.renderButton(host,{theme:"filled_black",size:"large",shape:"pill",text:"continue_with",width:280});
@@ -726,7 +727,7 @@ function renderAccountPage(message=""){
   catch(e){status.textContent=e.message;}
  };
  $("accountLogin").onclick=async()=>{
-  try{const d=await authRequest("/login",{email:email.value.trim(),password:password.value});authToken=d.access_token;accountUser=d.user;localStorage.setItem(authTokenKey,authToken);userId=accountUser.id;localStorage.setItem(userKey,userId);renderAccountPage(t("Signed in successfully.","התחברת בהצלחה."));}
+  try{const d=await authRequest("/login",{email:email.value.trim(),password:password.value});authToken=d.access_token;accountUser=d.user;localStorage.setItem(authTokenKey,authToken);userId=accountUser.id;localStorage.setItem(userKey,userId);loginGateActive=false;$("modalClose").click();}
   catch(e){status.textContent=e.message;}
  };
 }
@@ -927,6 +928,7 @@ function showModal(title,message){
 }
 
 $("modalClose").onclick=()=>{
+  if(loginGateActive&&(!authToken||!accountUser))return;
   $("modalBg").classList.remove("show");
   $("modalBg").classList.remove("settings-open");
   $("modalCard").classList.remove("premium-modal");
@@ -1216,7 +1218,7 @@ document.querySelectorAll(".suggestion").forEach(btn=>{
 });
 
 /* STARTUP */
-restoreAccount().then(handleEmailVerification);
+restoreAccount().then(async()=>{await handleEmailVerification();if(!authToken||!accountUser){loginGateActive=true;openSettings();openSettingsPage("profile");}});
 applyLanguage();
 renderHistory();
 render();
